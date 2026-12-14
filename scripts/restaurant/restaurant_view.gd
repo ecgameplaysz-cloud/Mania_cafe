@@ -130,6 +130,8 @@ func _refresh_customers() -> void:
 		visual.set("customer_name", str(customer["name"]))
 		visual.set("state", str(customer["state"]))
 		visual.set("patience", float(customer["patience"]))
+		visual.set("profile_name", str(customer.get("profile_name", "Cliente")))
+		visual.set("shirt_color", str(customer.get("shirt", "#587D92")))
 		visual.queue_redraw()
 	for uid in _customer_visuals.keys():
 		if not active.has(uid):

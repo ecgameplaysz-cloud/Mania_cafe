@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "profiles": [
+    {"id": "gentle", "name": "Tranquilo", "patience_decay": 0.8, "eat_multiplier": 1.15, "tip_chance": 0.35, "tip_bonus": 8, "shirt": "#657E76"},
+    {"id": "rush", "name": "Apressado", "patience_decay": 1.8, "eat_multiplier": 0.75, "tip_chance": 0.12, "tip_bonus": 5, "shirt": "#C27A63"},
+    {"id": "regular", "name": "Cliente Fiel", "patience_decay": 1.1, "eat_multiplier": 1.0, "tip_chance": 0.28, "tip_bonus": 10, "shirt": "#587D92"},
+    {"id": "explorer", "name": "Explorador", "patience_decay": 1.35, "eat_multiplier": 1.25, "tip_chance": 0.5, "tip_bonus": 12, "shirt": "#8B7A61"}
+  ]
+}

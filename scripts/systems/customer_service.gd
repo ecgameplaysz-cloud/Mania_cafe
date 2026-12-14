@@ -13,10 +13,25 @@ var _next_uid := 1
 var _spawn_timer := 0.0
 var _next_spawn_in := 8.0
 var _names := ["Lina", "Theo", "Mia", "Bento", "Nina", "Caio", "Rafa", "Eva"]
+var _profiles: Array[Dictionary] = []
 
 func _ready() -> void:
 	randomize()
 	_next_spawn_in = randf_range(SPAWN_INTERVAL_MIN, SPAWN_INTERVAL_MAX)
+	_load_profiles()
+
+func _load_profiles() -> void:
+	if not _profiles.is_empty():
+		return
+	var file := FileAccess.open("res://data/customer_profiles.json", FileAccess.READ)
+	if file == null:
+		push_error("Não foi possível carregar os perfis de clientes.")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and parsed.get("profiles") is Array:
+		for profile in parsed["profiles"]:
+			if profile is Dictionary and profile.has("id"):
+				_profiles.append(profile)
 
 func _process(delta: float) -> void:
 	_spawn_timer += delta
@@ -29,7 +44,7 @@ func _process(delta: float) -> void:
 		var customer := customers[index]
 		var state := str(customer["state"])
 		if state == "waiting_order" or state == "waiting_food":
-			customer["patience"] = maxi(0.0, float(customer["patience"]) - delta * 1.35)
+			customer["patience"] = maxi(0.0, float(customer["patience"]) - delta * float(customer.get("patience_decay", 1.35)))
 			if float(customer["patience"]) <= 0.0:
 				customers.remove_at(index)
 				changed.emit()
@@ -60,6 +75,12 @@ func spawn_customer() -> Dictionary:
 		return {}
 	var order := menu_items[randi() % menu_items.size()]
 	var position := Vector2i(int(table["x"]), int(table["y"]))
+	if _profiles.is_empty():
+		_load_profiles()
+	var profile: Dictionary = _profiles[randi() % _profiles.size()] if not _profiles.is_empty() else {
+		"id": "regular", "name": "Cliente Fiel", "patience_decay": 1.1,
+		"eat_multiplier": 1.0, "tip_chance": 0.28, "tip_bonus": 10, "shirt": "#587D92"
+	}
 	var customer := {
 		"uid": _next_uid,
 		"table_uid": int(table["uid"]),
@@ -69,6 +90,13 @@ func spawn_customer() -> Dictionary:
 		"state": "waiting_order",
 		"order_id": str(order["id"]),
 		"patience": 100.0,
+		"profile_id": str(profile["id"]),
+		"profile_name": str(profile["name"]),
+		"patience_decay": float(profile.get("patience_decay", 1.35)),
+		"eat_multiplier": float(profile.get("eat_multiplier", 1.0)),
+		"tip_chance": float(profile.get("tip_chance", 0.2)),
+		"tip_bonus": int(profile.get("tip_bonus", 6)),
+		"shirt": str(profile.get("shirt", "#587D92")),
 		"prep_remaining": 0.0,
 		"eat_remaining": 0.0
 	}
@@ -124,7 +152,7 @@ func deliver(uid: int) -> Dictionary:
 		return {"ok": false, "message": "O pedido ainda não está pronto."}
 	var menu_item := MenuCatalog.find(str(customer["order_id"]))
 	customer["state"] = "eating"
-	customer["eat_remaining"] = 6.0
+	customer["eat_remaining"] = 6.0 * float(customer.get("eat_multiplier", 1.0))
 	customers[index] = customer
 	changed.emit()
 	return {"ok": true, "message": "%s recebeu %s." % [str(customer["name"]), str(menu_item.get("name", "o pedido"))]}
@@ -133,6 +161,10 @@ func _complete_visit(index: int) -> void:
 	var customer := customers[index]
 	var menu_item := MenuCatalog.find(str(customer["order_id"]))
 	var payment := int(menu_item.get("price", 30))
+	var tip := 0
+	if randf() < float(customer.get("tip_chance", 0.2)):
+		tip = int(customer.get("tip_bonus", 6))
+	payment += tip
 	if manager != null:
 		manager.coins += payment
 		manager.experience += 8

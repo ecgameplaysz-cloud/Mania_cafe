@@ -3,6 +3,8 @@ extends Node2D
 var customer_name := ""
 var state := "waiting_order"
 var patience := 100.0
+var profile_name := "Cliente"
+var shirt_color := "#587D92"
 
 func _process(_delta: float) -> void:
 	queue_redraw()
@@ -12,7 +14,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, -27), 10, Color("#E6B892"))
 	draw_circle(Vector2(-3, -30), 3, Color("#5A493E"))
 	draw_circle(Vector2(3, -30), 3, Color("#5A493E"))
-	var shirt := Color("#5F7F82") if state != "eating" else Color("#D79762")
+	var shirt := Color(shirt_color) if state != "eating" else Color("#D79762")
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-12, -17), Vector2(12, -17),
 		Vector2(17, 10), Vector2(-17, 10)

@@ -25,3 +25,5 @@
   velocidade da cozinha. Servir o objetivo atual concede moedas e experiência.
 - **Expansão do salão:** cinco dimensões progressivas vão de 12×8 a 20×12.
   Cada expansão custa moedas e valida móveis novos dentro do limite ampliado.
+- **Perfis de clientes:** `data/customer_profiles.json` define paciência,
+  duração da refeição, gorjeta e identidade visual dos comportamentos.

@@ -118,6 +118,7 @@ func _test_customer_service() -> void:
 	service.manager = manager
 	var customer := service.spawn_customer()
 	_check(not customer.is_empty(), "spawns a customer at an available table")
+	_check(str(customer.get("profile_id", "")) != "", "assigns a behavioral customer profile")
 	var uid := int(customer["uid"])
 	var order_result: Dictionary = service.take_order(uid)
 	_check(bool(order_result["ok"]) and str(customer["state"]) == "waiting_order", "accepts a customer order")

@@ -34,6 +34,8 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
   moedas e persistem no salvamento local.
 - O botão **Ampliar** aumenta o salão em etapas, até o limite de 20×12,
   usando moedas.
+- Os clientes possuem perfis comportamentais: tranquilos, apressados, fiéis
+  e exploradores, com diferentes paciência, tempo de consumo e gorjetas.
 
 ## Estrutura
 
