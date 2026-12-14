@@ -4,6 +4,7 @@ const VIEW_SCENE := preload("res://scenes/restaurant/restaurant_view.tscn")
 const HUD_SCENE := preload("res://scenes/ui/game_hud.tscn")
 const MANAGER_SCRIPT := preload("res://scripts/systems/furniture_manager.gd")
 const CUSTOMER_SCRIPT := preload("res://scripts/systems/customer_service.gd")
+const STAFF_SCRIPT := preload("res://scripts/systems/staff_service.gd")
 
 var manager: FurnitureManager
 var restaurant_view: Node2D
@@ -13,6 +14,7 @@ var chosen_item_id := ""
 var selected_uid := -1
 var moving_uid := -1
 var customer_service: CustomerService
+var staff_service: StaffService
 
 func _ready() -> void:
 	manager = MANAGER_SCRIPT.new()
@@ -28,6 +30,10 @@ func _ready() -> void:
 	customer_service.manager = manager
 	add_child(customer_service)
 	restaurant_view.service = customer_service
+	staff_service = STAFF_SCRIPT.new()
+	staff_service.customer_service = customer_service
+	add_child(staff_service)
+	restaurant_view.staff = staff_service
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, 20)
 	camera.zoom = Vector2(0.93, 0.93)
@@ -42,6 +48,7 @@ func _ready() -> void:
 	hud.remove_requested.connect(_remove_selected)
 	hud.service_requested.connect(_show_service_status)
 	customer_service.changed.connect(_on_service_changed)
+	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
 		if not build_mode:
 			_toggle_build_mode()
@@ -160,6 +167,10 @@ func _on_service_changed() -> void:
 	if is_instance_valid(restaurant_view):
 		restaurant_view.refresh()
 	_update_service_hud()
+
+func _on_staff_changed() -> void:
+	if is_instance_valid(restaurant_view):
+		restaurant_view.refresh()
 
 func _update_service_hud() -> void:
 	if is_instance_valid(hud):

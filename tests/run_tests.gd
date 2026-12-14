@@ -4,6 +4,7 @@ const GRID := preload("res://scripts/systems/isometric_grid.gd")
 const MANAGER_SCRIPT := preload("res://scripts/systems/furniture_manager.gd")
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 const CUSTOMER_SCRIPT := preload("res://scripts/systems/customer_service.gd")
+const STAFF_SCRIPT := preload("res://scripts/systems/staff_service.gd")
 
 var _failures := 0
 
@@ -15,6 +16,7 @@ func _run() -> void:
 	_test_placement_and_overlap()
 	_test_save_and_load()
 	_test_customer_service()
+	_test_staff_service()
 	await _test_main_scene()
 	if _failures == 0:
 		print("PASS: all café foundation tests passed.")
@@ -75,6 +77,28 @@ func _test_save_and_load() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()
 	reader.free()
+
+func _test_staff_service() -> void:
+	var manager: FurnitureManager = MANAGER_SCRIPT.new()
+	manager.create_starter_layout()
+	var customers: CustomerService = CUSTOMER_SCRIPT.new()
+	customers.manager = manager
+	var customer := customers.spawn_customer()
+	_check(not customer.is_empty(), "staff test creates a seated customer")
+	var staff: StaffService = STAFF_SCRIPT.new()
+	staff.customer_service = customers
+	var waiter_result: Dictionary = staff.run_waiter_actions()
+	_check(bool(waiter_result["ok"]), "waiter takes the customer's order")
+	_check(str(customers.customers[0]["state"]) == "preparing", "waiter assigns the order to the kitchen")
+	staff.run_cook_actions(10.0)
+	customers._process(0.1)
+	_check(str(customers.customers[0]["state"]) == "waiting_food", "cook finishes the active preparation")
+	var delivery_result: Dictionary = staff.run_waiter_actions()
+	_check(bool(delivery_result["ok"]), "waiter delivers the prepared order")
+	_check(str(customers.customers[0]["state"]) == "eating", "customer starts eating after staff delivery")
+	staff.free()
+	customers.free()
+	manager.free()
 
 func _test_customer_service() -> void:
 	var manager: FurnitureManager = MANAGER_SCRIPT.new()

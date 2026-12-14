@@ -216,7 +216,7 @@ func update_player(coins: int, level: int, experience: int) -> void:
 
 func update_service(waiting: int, ready: int, total: int) -> void:
 	if is_instance_valid(_service_label):
-		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d" % [total, waiting, ready]
+		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d  ·  EQUIPE 2" % [total, waiting, ready]
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"

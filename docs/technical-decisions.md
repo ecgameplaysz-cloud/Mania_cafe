@@ -18,3 +18,5 @@
 - **Ciclo de atendimento:** clientes sentam em mesas disponíveis, fazem pedidos,
   aguardam preparação, recebem os itens e pagam após comer. O cardápio é
   versionado em `data/menu_catalog.json` e o estado fica separado da mobília.
+- **Equipe automatizada:** Lia atende pedidos e entrega pratos; Davi prepara os
+  pedidos ativos. O toque continua disponível como comando manual imediato.

@@ -28,6 +28,8 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
 - Toque em um cliente sentada em uma mesa para fazer o pedido. Ao terminar a
   preparação, toque nele novamente para entregar. Após comer, ele paga
   automaticamente.
+- A equipe inclui Lia, a garçonete, e Davi, o cozinheiro. Eles atendem e
+  preparam pedidos automaticamente; o toque manual continua disponível.
 
 ## Estrutura
 

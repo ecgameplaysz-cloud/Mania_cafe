@@ -3,6 +3,7 @@ extends Node2D
 const GRID := preload("res://scripts/systems/isometric_grid.gd")
 const ITEM_SCENE := preload("res://scenes/furniture/furniture_item.tscn")
 const CUSTOMER_SCENE := preload("res://scenes/restaurant/customer.tscn")
+const STAFF_SCENE := preload("res://scenes/restaurant/staff.tscn")
 
 var manager: FurnitureManager
 var edit_mode := false
@@ -11,6 +12,8 @@ var room_center := Vector2i(12, 8)
 var _visuals: Dictionary = {}
 var service: CustomerService
 var _customer_visuals: Dictionary = {}
+var staff: StaffService
+var _staff_visuals: Dictionary = {}
 
 func _ready() -> void:
 	refresh()
@@ -72,6 +75,7 @@ func screen_to_cell(screen_position: Vector2) -> Vector2i:
 
 func refresh() -> void:
 	_refresh_customers()
+	_refresh_staff()
 	if manager != null:
 		var active: Dictionary = {}
 		for placement in manager.placements:
@@ -130,3 +134,25 @@ func _refresh_customers() -> void:
 			if is_instance_valid(stale_visual):
 				stale_visual.queue_free()
 			_customer_visuals.erase(uid)
+
+func _refresh_staff() -> void:
+	if staff == null:
+		return
+	for member in staff.staff:
+		var uid := int(member["uid"])
+		var visual := _staff_visuals.get(uid) as Node2D
+		if not is_instance_valid(visual):
+			visual = STAFF_SCENE.instantiate() as Node2D
+			if visual == null:
+				push_error("A cena visual da equipe não pôde ser instanciada.")
+				continue
+			add_child(visual)
+			_staff_visuals[uid] = visual
+		var target := Vector2i(int(member["target_x"]), int(member["target_y"]))
+		var destination := GRID.grid_to_local(target, room_center)
+		visual.position = visual.position.lerp(destination + Vector2(0, -14), 0.14)
+		visual.z_index = target.x + target.y + 45
+		visual.set("member_name", str(member["name"]))
+		visual.set("role", str(member["role"]))
+		visual.set("busy", bool(member["busy"]))
+		visual.queue_redraw()
