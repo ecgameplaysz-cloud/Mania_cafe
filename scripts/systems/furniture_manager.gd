@@ -21,6 +21,9 @@ var staff_levels := {"waiter": 1, "cook": 1}
 var mission := {"served": 0, "target": 3, "reward": 300, "completed": false}
 var room_level := 0
 var unlocked_recipes: Array[String] = ["coffee_milk", "espresso"]
+var reputation := 50.0
+var review_count := 0
+var reputation_total := 0.0
 
 func room_size() -> Vector2i:
 	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
@@ -184,6 +187,18 @@ func register_served_customer() -> void:
 			level += 1
 	changed.emit()
 
+func register_review(rating: int) -> void:
+	var clamped_rating := clampi(rating, 1, 5)
+	review_count += 1
+	reputation_total += float(clamped_rating)
+	reputation = clampf(reputation * 0.82 + float(clamped_rating) * 12.0, 0.0, 100.0)
+	changed.emit()
+
+func average_rating() -> float:
+	if review_count <= 0:
+		return 5.0
+	return reputation_total / float(review_count)
+
 func _index_for_uid(uid: int) -> int:
 	for index in placements.size():
 		if int(placements[index]["uid"]) == uid:
@@ -204,7 +219,10 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"staff_levels": staff_levels,
 		"mission": mission,
 		"room_level": room_level,
-		"unlocked_recipes": unlocked_recipes
+		"unlocked_recipes": unlocked_recipes,
+		"reputation": reputation,
+		"review_count": review_count,
+		"reputation_total": reputation_total
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -247,6 +265,9 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	candidate_manager.free()
 	placements = loaded
 	room_level = clampi(int(payload.get("room_level", 0)), 0, ROOM_SIZES.size() - 1)
+	reputation = clampf(float(payload.get("reputation", 50.0)), 0.0, 100.0)
+	review_count = maxi(0, int(payload.get("review_count", 0)))
+	reputation_total = maxf(0.0, float(payload.get("reputation_total", 0.0)))
 	unlocked_recipes.clear()
 	if payload.get("unlocked_recipes") is Array:
 		for menu_id in payload["unlocked_recipes"]:

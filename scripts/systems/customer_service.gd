@@ -47,6 +47,8 @@ func _process(delta: float) -> void:
 			customer["patience"] = maxi(0.0, float(customer["patience"]) - delta * float(customer.get("patience_decay", 1.35)))
 			if float(customer["patience"]) <= 0.0:
 				customers.remove_at(index)
+				if manager != null:
+					manager.register_review(1)
 				changed.emit()
 				continue
 		elif state == "preparing":
@@ -173,6 +175,17 @@ func _complete_visit(index: int) -> void:
 		manager.coins += payment
 		manager.experience += 8
 		manager.register_served_customer()
+		var patience := float(customer.get("patience", 100.0))
+		var rating := 5
+		if patience < 20.0:
+			rating = 2
+		elif patience < 40.0:
+			rating = 3
+		elif patience < 65.0:
+			rating = 4
+		if tip > 0 and rating < 5:
+			rating += 1
+		manager.register_review(rating)
 		while manager.experience >= 100:
 			manager.experience -= 100
 			manager.level += 1

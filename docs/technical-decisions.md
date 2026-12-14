@@ -29,3 +29,5 @@
   duração da refeição, gorjeta e identidade visual dos comportamentos.
 - **Progressão de receitas:** `data/menu_catalog.json` combina preço, tempo de
   preparo, nível mínimo e custo de desbloqueio. IDs liberados persistem no save.
+- **Reputação:** visitas concluídas produzem avaliações de 1 a 5 estrelas.
+  Paciência restante e gorjetas influenciam a nota; dados são persistidos.

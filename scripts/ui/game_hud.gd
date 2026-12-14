@@ -25,6 +25,7 @@ var _info_dialog: AcceptDialog
 var _service_label: Label
 var _staff_panel: PanelContainer
 var _recipe_panel: PanelContainer
+var _reputation_label: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -57,6 +58,10 @@ func _build_interface() -> void:
 	_level_label.add_theme_font_size_override("font_size", 18)
 	_level_label.add_theme_color_override("font_color", Color("#E8E2D6"))
 	title_row.add_child(_level_label)
+	_reputation_label = Label.new()
+	_reputation_label.add_theme_font_size_override("font_size", 16)
+	_reputation_label.add_theme_color_override("font_color", Color("#E7C873"))
+	title_row.add_child(_reputation_label)
 	_service_label = Label.new()
 	_service_label.add_theme_font_size_override("font_size", 16)
 	_service_label.add_theme_color_override("font_color", Color("#BFD1C5"))
@@ -282,6 +287,10 @@ func update_service(waiting: int, ready: int, total: int, mission_served: int = 
 		if mission_completed:
 			mission_text = "MISSÃO CONCLUÍDA"
 		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d  ·  %s" % [total, waiting, ready, mission_text]
+
+func update_reputation(reputation: float, average_rating: float) -> void:
+	if is_instance_valid(_reputation_label):
+		_reputation_label.text = "★ %.1f  ·  %d%%" % [average_rating, roundi(reputation)]
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"

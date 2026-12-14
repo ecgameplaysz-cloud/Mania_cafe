@@ -165,6 +165,7 @@ func _on_manager_changed() -> void:
 		restaurant_view.refresh()
 	if is_instance_valid(hud):
 		hud.update_player(manager.coins, manager.level, manager.experience)
+		hud.update_reputation(manager.reputation, manager.average_rating())
 		_update_service_hud()
 
 func _on_service_changed() -> void:
