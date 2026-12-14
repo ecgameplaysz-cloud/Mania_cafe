@@ -162,6 +162,7 @@ func _remove_selected() -> void:
 	hud.set_selected(false)
 
 func _on_manager_changed() -> void:
+	manager.evaluate_achievements()
 	if is_instance_valid(restaurant_view):
 		restaurant_view.refresh()
 	if is_instance_valid(hud):
@@ -174,6 +175,7 @@ func _on_manager_changed() -> void:
 			manager.streak,
 			bool(manager.daily_goal["completed"])
 		)
+		hud.update_achievements(manager.achievements, manager.unlocked_achievements, manager)
 		_update_service_hud()
 
 func _on_service_changed() -> void:

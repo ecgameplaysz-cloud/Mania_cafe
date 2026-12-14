@@ -11,6 +11,7 @@ signal staff_upgrade_requested(role: String)
 signal expansion_requested
 signal recipe_unlock_requested(menu_id: String)
 signal advance_day_requested
+signal achievements_requested
 
 var _shop_open := false
 var _coins_label: Label
@@ -28,6 +29,8 @@ var _staff_panel: PanelContainer
 var _recipe_panel: PanelContainer
 var _reputation_label: Label
 var _day_label: Label
+var _achievements_panel: PanelContainer
+var _achievement_list: VBoxContainer
 
 func _ready() -> void:
 	_build_interface()
@@ -111,6 +114,8 @@ func _build_interface() -> void:
 	expansion_button.pressed.connect(expansion_requested.emit)
 	var day_button := _toolbar_button(buttons, "Próximo dia")
 	day_button.pressed.connect(advance_day_requested.emit)
+	var achievements_button := _toolbar_button(buttons, "Conquistas")
+	achievements_button.pressed.connect(_toggle_achievements)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()
@@ -176,6 +181,22 @@ func _build_interface() -> void:
 		recipe_button.pressed.connect(func() -> void: recipe_unlock_requested.emit(str(item["id"])))
 		recipe_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
 		recipe_list.add_child(recipe_button)
+	_achievements_panel = _panel(root, 0.685, 0.22, 0.975, 0.69)
+	_achievements_panel.hide()
+	var achievement_box := VBoxContainer.new()
+	achievement_box.add_theme_constant_override("separation", 8)
+	_achievements_panel.add_child(achievement_box)
+	var achievement_title := Label.new()
+	achievement_title.text = "CONQUISTAS"
+	achievement_title.add_theme_font_size_override("font_size", 17)
+	achievement_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	achievement_box.add_child(achievement_title)
+	var achievement_scroll := ScrollContainer.new()
+	achievement_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	achievement_box.add_child(achievement_scroll)
+	_achievement_list = VBoxContainer.new()
+	_achievement_list.add_theme_constant_override("separation", 6)
+	achievement_scroll.add_child(_achievement_list)
 	var shop_box := VBoxContainer.new()
 	shop_box.add_theme_constant_override("separation", 8)
 	_shop_panel.add_child(shop_box)
@@ -261,6 +282,11 @@ func _toggle_staff_panel() -> void:
 func _toggle_recipe_panel() -> void:
 	_recipe_panel.visible = not _recipe_panel.visible
 
+func _toggle_achievements() -> void:
+	if not is_instance_valid(_achievements_panel):
+		return
+	_achievements_panel.visible = not _achievements_panel.visible
+
 func _rebuild_catalog() -> void:
 	for child in _shop_list.get_children():
 		child.queue_free()
@@ -306,6 +332,22 @@ func update_day(day_number: int, served: int, target: int, streak: int, complete
 		if completed:
 			status = "META COMPLETA"
 		_day_label.text = "DIA %d  ·  %s  ·  SEQUÊNCIA %d" % [day_number, status, streak]
+
+func update_achievements(items: Array, unlocked: Array[String], manager: FurnitureManager) -> void:
+	if not is_instance_valid(_achievement_list):
+		return
+	for child in _achievement_list.get_children():
+		child.queue_free()
+	for item in items:
+		var achievement_id := str(item["id"])
+		var is_unlocked := achievement_id in unlocked
+		var progress := manager.achievement_progress(item)
+		var label := Label.new()
+		var status := "✓" if is_unlocked else "%d/%d" % [progress, int(item["target"])]
+		label.text = "%s  %s\n%s" % [status, str(item["name"]), str(item["description"])]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_color", Color("#E7C873") if is_unlocked else Color("#C9D6CD"))
+		_achievement_list.add_child(label)
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"

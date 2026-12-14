@@ -28,6 +28,10 @@ var day_number := 1
 var daily_goal := {"target": 5, "served": 0, "reward": 400, "completed": false}
 var best_streak := 0
 var streak := 0
+var total_served := 0
+var unlocked_achievements: Array[String] = []
+var achievements: Array[Dictionary] = []
+const ACHIEVEMENTS_PATH := "res://data/achievements.json"
 
 func room_size() -> Vector2i:
 	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
@@ -55,6 +59,7 @@ func unlock_recipe(menu_id: String) -> Dictionary:
 		experience -= 100
 		level += 1
 	changed.emit()
+	evaluate_achievements()
 	return {"ok": true, "message": "%s foi adicionada ao cardápio." % str(item["name"])}
 
 func expand_restaurant() -> Dictionary:
@@ -70,6 +75,7 @@ func expand_restaurant() -> Dictionary:
 		experience -= 100
 		level += 1
 	changed.emit()
+	evaluate_achievements()
 	return {"ok": true, "message": "Salão ampliado para %dx%d." % [room_size().x, room_size().y]}
 
 func create_starter_layout() -> void:
@@ -176,9 +182,11 @@ func upgrade_staff(role: String) -> Dictionary:
 	coins -= cost
 	staff_levels[role] = level + 1
 	changed.emit()
+	evaluate_achievements()
 	return {"ok": true, "message": "Equipe melhorada para o nível %d." % (level + 1)}
 
 func register_served_customer() -> void:
+	total_served += 1
 	daily_goal["served"] = mini(int(daily_goal["served"]) + 1, int(daily_goal["target"]))
 	if int(daily_goal["served"]) >= int(daily_goal["target"]) and not bool(daily_goal["completed"]):
 		daily_goal["completed"] = true
@@ -189,6 +197,7 @@ func register_served_customer() -> void:
 		while experience >= 100:
 			experience -= 100
 			level += 1
+	evaluate_achievements()
 	if bool(mission.get("completed", false)):
 		return
 	mission["served"] = mini(int(mission["served"]) + 1, int(mission["target"]))
@@ -207,6 +216,7 @@ func register_review(rating: int) -> void:
 	reputation_total += float(clamped_rating)
 	reputation = clampf(reputation * 0.82 + float(clamped_rating) * 12.0, 0.0, 100.0)
 	changed.emit()
+	evaluate_achievements()
 
 func average_rating() -> float:
 	if review_count <= 0:
@@ -224,7 +234,54 @@ func advance_day() -> Dictionary:
 		"completed": false
 	}
 	changed.emit()
+	evaluate_achievements()
 	return {"ok": true, "message": "Dia %d iniciado." % day_number}
+
+func _load_achievements() -> void:
+	if not achievements.is_empty():
+		return
+	var file := FileAccess.open(ACHIEVEMENTS_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Não foi possível abrir conquistas.")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and parsed.get("items") is Array:
+		for item in parsed["items"]:
+			if item is Dictionary and item.has("id"):
+				achievements.append(item)
+
+func achievement_progress(item: Dictionary) -> int:
+	match str(item["type"]):
+		"total_served":
+			return total_served
+		"reputation":
+			return mini(roundi(reputation), int(item["target"]))
+		"room_level":
+			return mini(room_level + 1, int(item["target"]))
+		"recipe_count":
+			return mini(unlocked_recipes.size(), int(item["target"]))
+		"best_streak":
+			return mini(best_streak, int(item["target"]))
+	return 0
+
+func evaluate_achievements() -> Array[String]:
+	_load_achievements()
+	var unlocked: Array[String] = []
+	for item in achievements:
+		var achievement_id := str(item["id"])
+		if achievement_id in unlocked_achievements:
+			continue
+		if achievement_progress(item) >= int(item["target"]):
+			unlocked_achievements.append(achievement_id)
+			coins += int(item.get("coins", 0))
+			experience += int(item.get("experience", 0))
+			while experience >= 100:
+				experience -= 100
+				level += 1
+			unlocked.append(achievement_id)
+	if not unlocked.is_empty():
+		changed.emit()
+	return unlocked
 
 func _index_for_uid(uid: int) -> int:
 	for index in placements.size():
@@ -253,7 +310,9 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"day_number": day_number,
 		"daily_goal": daily_goal,
 		"streak": streak,
-		"best_streak": best_streak
+		"best_streak": best_streak,
+		"total_served": total_served,
+		"unlocked_achievements": unlocked_achievements
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -303,6 +362,11 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	day_number = maxi(1, int(payload.get("day_number", 1)))
 	streak = maxi(0, int(payload.get("streak", 0)))
 	best_streak = maxi(streak, int(payload.get("best_streak", 0)))
+	total_served = maxi(0, int(payload.get("total_served", 0)))
+	unlocked_achievements.clear()
+	if payload.get("unlocked_achievements") is Array:
+		for achievement_id in payload["unlocked_achievements"]:
+			unlocked_achievements.append(str(achievement_id))
 	if payload.get("daily_goal") is Dictionary:
 		var saved_goal: Dictionary = payload["daily_goal"]
 		daily_goal = {
@@ -335,5 +399,6 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	_next_uid = 1
 	for placement in placements:
 		_next_uid = maxi(_next_uid, int(placement["uid"]) + 1)
+	evaluate_achievements()
 	changed.emit()
 	return true

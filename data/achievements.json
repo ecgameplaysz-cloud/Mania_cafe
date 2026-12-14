@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "items": [
+    {"id": "first_visit", "name": "Primeira Conta", "description": "Atenda seu primeiro cliente.", "target": 1, "coins": 100, "experience": 10, "type": "total_served"},
+    {"id": "ten_visits", "name": "Café em Movimento", "description": "Atenda 10 clientes.", "target": 10, "coins": 300, "experience": 25, "type": "total_served"},
+    {"id": "beloved", "name": "Queridinho da Praça", "description": "Alcance 80% de reputação.", "target": 80, "coins": 500, "experience": 40, "type": "reputation"},
+    {"id": "expanded", "name": "Mais Espaço", "description": "Amplie o salão pela primeira vez.", "target": 1, "coins": 250, "experience": 20, "type": "room_level"},
+    {"id": "recipe_box", "name": "Cardápio Completo", "description": "Libere 4 receitas.", "target": 4, "coins": 350, "experience": 30, "type": "recipe_count"},
+    {"id": "three_day_streak", "name": "Rotina Aurora", "description": "Complete uma sequência de 3 dias.", "target": 3, "coins": 600, "experience": 50, "type": "best_streak"}
+  ]
+}

@@ -33,3 +33,5 @@
   Paciência restante e gorjetas influenciam a nota; dados são persistidos.
 - **Ciclo diário:** uma meta diária de atendimentos concede moedas, XP e
   sequência; cada dia aumenta progressivamente o objetivo e a recompensa.
+- **Conquistas:** `data/achievements.json` define marcos de visitas,
+  reputação, expansão, receitas e sequência. Recompensas são únicas e persistidas.
