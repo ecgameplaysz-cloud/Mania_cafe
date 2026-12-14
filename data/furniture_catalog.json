@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "items": [
+    {"id": "table_round", "name": "Mesa Aurora", "category": "Mesas", "price": 180, "width": 1, "height": 1, "color": "#D99A59", "shape": "round"},
+    {"id": "table_bistro", "name": "Mesa Bistrô", "category": "Mesas", "price": 240, "width": 2, "height": 1, "color": "#B96D49", "shape": "bistro"},
+    {"id": "chair_oak", "name": "Cadeira Carvalho", "category": "Cadeiras", "price": 70, "width": 1, "height": 1, "color": "#BA7952", "shape": "chair"},
+    {"id": "chair_sage", "name": "Cadeira Sálvia", "category": "Cadeiras", "price": 90, "width": 1, "height": 1, "color": "#75947C", "shape": "chair"},
+    {"id": "chair_rose", "name": "Cadeira Rosé", "category": "Cadeiras", "price": 90, "width": 1, "height": 1, "color": "#C77C75", "shape": "chair"},
+    {"id": "chair_navy", "name": "Cadeira Azul Noite", "category": "Cadeiras", "price": 100, "width": 1, "height": 1, "color": "#586D88", "shape": "chair"},
+    {"id": "service_counter", "name": "Balcão de Atendimento", "category": "Cozinha", "price": 0, "width": 2, "height": 1, "color": "#D4A06F", "shape": "counter"},
+    {"id": "stove", "name": "Fogão de Cobre", "category": "Cozinha", "price": 0, "width": 1, "height": 1, "color": "#667984", "shape": "stove"},
+    {"id": "plant_fern", "name": "Samambaia", "category": "Decoração", "price": 120, "width": 1, "height": 1, "color": "#648A68", "shape": "plant"}
+  ]
+}

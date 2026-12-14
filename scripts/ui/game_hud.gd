@@ -1,0 +1,223 @@
+extends CanvasLayer
+
+signal shop_toggled
+signal build_toggled
+signal normal_mode_requested
+signal item_chosen(item_id: String)
+signal remove_requested
+signal info_requested
+
+var _shop_open := false
+var _coins_label: Label
+var _level_label: Label
+var _xp_bar: ProgressBar
+var _message_label: Label
+var _remove_button: Button
+var _shop_panel: PanelContainer
+var _shop_list: VBoxContainer
+var _shop_button: Button
+var _build_button: Button
+var _info_dialog: AcceptDialog
+
+func _ready() -> void:
+	_build_interface()
+	update_player(1800, 1, 35)
+	set_build_mode(false)
+
+func _build_interface() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var header := _panel(root, 0.025, 0.025, 0.57, 0.19)
+	var header_box := VBoxContainer.new()
+	header_box.add_theme_constant_override("separation", 4)
+	header.add_child(header_box)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 20)
+	header_box.add_child(title_row)
+	var brand := Label.new()
+	brand.text = "CAFÉ  AURORA"
+	brand.add_theme_font_size_override("font_size", 23)
+	brand.add_theme_color_override("font_color", Color("#F5DFC0"))
+	title_row.add_child(brand)
+	_coins_label = Label.new()
+	_coins_label.add_theme_font_size_override("font_size", 20)
+	_coins_label.add_theme_color_override("font_color", Color("#F2C878"))
+	title_row.add_child(_coins_label)
+	_level_label = Label.new()
+	_level_label.add_theme_font_size_override("font_size", 18)
+	_level_label.add_theme_color_override("font_color", Color("#E8E2D6"))
+	title_row.add_child(_level_label)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.custom_minimum_size = Vector2(320, 13)
+	_xp_bar.max_value = 100
+	_xp_bar.show_percentage = false
+	var xp_fill := StyleBoxFlat.new()
+	xp_fill.bg_color = Color("#D9A85F")
+	xp_fill.corner_radius_top_left = 7
+	xp_fill.corner_radius_top_right = 7
+	xp_fill.corner_radius_bottom_left = 7
+	xp_fill.corner_radius_bottom_right = 7
+	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
+	_xp_bar.add_theme_stylebox_override("background", _flat_style(Color("#43514F"), 7))
+	header_box.add_child(_xp_bar)
+
+	var info_button := _button(root, "i", 0.925, 0.035, 0.975, 0.125)
+	info_button.tooltip_text = "Informações do jogo"
+	info_button.pressed.connect(info_requested.emit)
+
+	var toolbar := _panel(root, 0.19, 0.835, 0.81, 0.975)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	toolbar.add_child(buttons)
+	_shop_button = _toolbar_button(buttons, "Loja")
+	_shop_button.pressed.connect(_toggle_shop)
+	_build_button = _toolbar_button(buttons, "Decorar")
+	_build_button.pressed.connect(func() -> void: build_toggled.emit())
+	var back_button := _toolbar_button(buttons, "Voltar")
+	back_button.pressed.connect(normal_mode_requested.emit)
+	_remove_button = _toolbar_button(buttons, "Remover")
+	_remove_button.pressed.connect(remove_requested.emit)
+	_remove_button.hide()
+
+	_message_label = Label.new()
+	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_message_label.position = Vector2(-210, -98)
+	_message_label.size = Vector2(420, 42)
+	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_message_label.add_theme_font_size_override("font_size", 17)
+	_message_label.add_theme_color_override("font_color", Color("#FFF4DF"))
+	_message_label.add_theme_color_override("font_shadow_color", Color(0.12, 0.12, 0.12, 0.8))
+	_message_label.add_theme_constant_override("shadow_offset_x", 1)
+	_message_label.add_theme_constant_override("shadow_offset_y", 2)
+	root.add_child(_message_label)
+
+	_shop_panel = _panel(root, 0.705, 0.20, 0.975, 0.80)
+	_shop_panel.hide()
+	var shop_box := VBoxContainer.new()
+	shop_box.add_theme_constant_override("separation", 8)
+	_shop_panel.add_child(shop_box)
+	var shop_title := Label.new()
+	shop_title.text = "MÓVEIS & DETALHES"
+	shop_title.add_theme_font_size_override("font_size", 17)
+	shop_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	shop_box.add_child(shop_title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shop_box.add_child(scroll)
+	_shop_list = VBoxContainer.new()
+	_shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(_shop_list)
+	_rebuild_catalog()
+
+	_info_dialog = AcceptDialog.new()
+	_info_dialog.title = "Sobre o Café Aurora"
+	_info_dialog.dialog_text = "Uma cafeteria original para criar, decorar e expandir. Seu progresso fica salvo localmente neste dispositivo."
+	_info_dialog.ok_button_text = "Entendi"
+	root.add_child(_info_dialog)
+	info_requested.connect(_info_dialog.popup_centered)
+
+func _panel(parent: Control, left: float, top: float, right: float, bottom: float) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.anchor_left = left
+	panel.anchor_top = top
+	panel.anchor_right = right
+	panel.anchor_bottom = bottom
+	panel.add_theme_stylebox_override("panel", _flat_style(Color(0.12, 0.16, 0.17, 0.94), 16))
+	panel.add_theme_constant_override("margin_left", 16)
+	panel.add_theme_constant_override("margin_right", 16)
+	panel.add_theme_constant_override("margin_top", 11)
+	panel.add_theme_constant_override("margin_bottom", 11)
+	parent.add_child(panel)
+	return panel
+
+func _button(parent: Control, text: String, left: float, top: float, right: float, bottom: float) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.anchor_left = left
+	button.anchor_top = top
+	button.anchor_right = right
+	button.anchor_bottom = bottom
+	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_stylebox_override("normal", _flat_style(Color("#52645D"), 12))
+	button.add_theme_stylebox_override("hover", _flat_style(Color("#687C6D"), 12))
+	button.add_theme_stylebox_override("pressed", _flat_style(Color("#344841"), 12))
+	parent.add_child(button)
+	return button
+
+func _toolbar_button(parent: Control, text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(122, 54)
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 12))
+	button.add_theme_stylebox_override("hover", _flat_style(Color("#71846E"), 12))
+	button.add_theme_stylebox_override("pressed", _flat_style(Color("#3F524A"), 12))
+	parent.add_child(button)
+	return button
+
+func _flat_style(color: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_left = radius
+	style.corner_radius_bottom_right = radius
+	style.border_color = Color(0.89, 0.79, 0.63, 0.35)
+	style.set_border_width_all(1)
+	return style
+
+func _toggle_shop() -> void:
+	_shop_open = not _shop_open
+	_shop_panel.visible = _shop_open
+	shop_toggled.emit()
+
+func _rebuild_catalog() -> void:
+	for child in _shop_list.get_children():
+		child.queue_free()
+	var current_category := ""
+	for item in FurnitureCatalog.all():
+		var category := str(item["category"])
+		if category != current_category:
+			current_category = category
+			var heading := Label.new()
+			heading.text = category.to_upper()
+			heading.add_theme_color_override("font_color", Color("#DAB987"))
+			_shop_list.add_child(heading)
+		var button := Button.new()
+		button.text = "%s   ·   %d" % [str(item["name"]), int(item["price"])]
+		button.custom_minimum_size = Vector2(0, 42)
+		button.add_theme_font_size_override("font_size", 15)
+		button.add_theme_stylebox_override("normal", _flat_style(Color("#3A4B46"), 9))
+		button.add_theme_stylebox_override("hover", _flat_style(Color("#596B5F"), 9))
+		button.pressed.connect(func() -> void: item_chosen.emit(str(item["id"])))
+		_shop_list.add_child(button)
+
+func update_player(coins: int, level: int, experience: int) -> void:
+	if not is_instance_valid(_coins_label):
+		return
+	_coins_label.text = "◈ %d" % coins
+	_level_label.text = "NÍVEL %d" % level
+	_xp_bar.value = experience % 100
+
+func set_build_mode(active: bool) -> void:
+	_build_button.text = "Construindo" if active else "Decorar"
+	if not active:
+		_shop_open = false
+		_shop_panel.hide()
+
+func set_selected(has_selection: bool) -> void:
+	_remove_button.visible = has_selection
+
+func show_message(message: String) -> void:
+	_message_label.text = message
+	_message_label.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_interval(2.4)
+	tween.tween_property(_message_label, "modulate:a", 0.0, 0.45)

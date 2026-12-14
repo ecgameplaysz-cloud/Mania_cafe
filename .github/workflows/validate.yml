@@ -1,0 +1,124 @@
+name: Validar projeto Godot
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            --output "$RUNNER_TEMP/godot/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      - name: Verificar estrutura, importar recursos e validar GDScript
+        id: project
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee "$RUNNER_TEMP/project-check.log"
+          test -f project.godot
+          test -f scenes/main.tscn
+          test -d scripts/systems
+          test -d tests
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNNER_TEMP/project-check.log"; then
+            exit 1
+          fi
+
+      - name: Executar testes automatizados
+        id: tests
+        run: godot --headless --path . --script res://tests/run_tests.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Configurar Java e Android SDK
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma e ferramentas Android
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Instalar templates de exportação Android
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz" \
+            --output "$RUNNER_TEMP/godot-templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot-templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          cp "$RUNNER_TEMP/godot-templates/templates/"* "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+
+      - name: Configurar caminhos do Android no Godot
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Exportar APK debug
+        id: android
+        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        run: |
+          set -o pipefail
+          mkdir -p build/android
+          godot --headless --path . --export-debug Android build/android/cafe-aurora-debug.apk 2>&1 | tee "$RUNNER_TEMP/android-export.log"
+
+      - name: Gerar relatório da execução
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "# Relatório de validação"
+            echo
+            echo "- Estrutura/importação: ${{ steps.project.outcome }}"
+            echo "- Testes automatizados: ${{ steps.tests.outcome }}"
+            echo "- Exportação Android: ${{ steps.android.outcome }}"
+            echo
+            echo "## Testes"
+            if [ -f "$RUNNER_TEMP/tests.log" ]; then
+              echo '```text'
+              cat "$RUNNER_TEMP/tests.log"
+              echo '```'
+            fi
+            echo
+            echo "## Exportação Android"
+            if [ -f "$RUNNER_TEMP/android-export.log" ]; then
+              echo '```text'
+              tail -80 "$RUNNER_TEMP/android-export.log"
+              echo '```'
+            fi
+          } > "$RUNNER_TEMP/validation-report.md"
+          cat "$RUNNER_TEMP/validation-report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enviar relatório e APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cafe-aurora-build-report
+          path: |
+            ${{ runner.temp }}/validation-report.md
+            build/android/cafe-aurora-debug.apk
+          if-no-files-found: warn

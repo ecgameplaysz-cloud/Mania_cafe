@@ -1,0 +1,17 @@
+# Decisões técnicas
+
+- **Godot 4.7.2 / GDScript / Compatibility:** alvo definido para aparelhos
+  Android intermediários, sem dependências pagas ou extensões nativas.
+- **Arte vetorial procedural:** o salão e os móveis são desenhados com polígonos
+  e cores próprias em GDScript. Isso mantém o pacote leve e a direção visual
+  coerente enquanto a arte final é produzida.
+- **Grade isométrica centralizada:** células de 80 × 40 px, com conversão
+  reversível entre coordenadas do salão e coordenadas locais.
+- **Gerenciamento central de móveis:** um único sistema valida limites,
+  ocupação, movimentação e remoção; a visualização é derivada do estado.
+- **Save local versionado:** JSON em `user://restaurant.json`, sem rede ou conta.
+  Dados inválidos não substituem o estado atual.
+- **Interface em CanvasLayer:** botões grandes e layout por âncoras, adaptável a
+  telas de celular em paisagem.
+- **Testes de execução:** `tests/run_tests.gd` valida grade, colocação,
+  sobreposição, persistência e carregamento da cena principal.

@@ -1,0 +1,167 @@
+class_name FurnitureManager
+extends Node
+
+signal changed
+
+const ROOM_SIZE := Vector2i(12, 8)
+const SAVE_PATH := "user://restaurant.json"
+
+var coins := 1800
+var level := 1
+var experience := 35
+var placements: Array[Dictionary] = []
+var _next_uid := 1
+
+func create_starter_layout() -> void:
+	placements = [
+		_make_placement("service_counter", Vector2i(1, 1)),
+		_make_placement("stove", Vector2i(4, 1)),
+		_make_placement("table_round", Vector2i(5, 4)),
+		_make_placement("chair_oak", Vector2i(4, 4)),
+		_make_placement("chair_oak", Vector2i(7, 4)),
+		_make_placement("plant_fern", Vector2i(10, 0))
+	]
+	_next_uid = placements.size() + 1
+	changed.emit()
+
+func _make_placement(item_id: String, cell: Vector2i) -> Dictionary:
+	var placement := {"uid": _next_uid, "id": item_id, "x": cell.x, "y": cell.y}
+	_next_uid += 1
+	return placement
+
+func is_valid_placement(item_id: String, cell: Vector2i, ignored_uid: int = -1) -> bool:
+	var item := FurnitureCatalog.find(item_id)
+	if item.is_empty():
+		return false
+	var size := Vector2i(int(item.get("width", 1)), int(item.get("height", 1)))
+	if cell.x < 0 or cell.y < 0 or cell.x + size.x > ROOM_SIZE.x or cell.y + size.y > ROOM_SIZE.y:
+		return false
+	for placement in placements:
+		if int(placement["uid"]) == ignored_uid:
+			continue
+		var other := FurnitureCatalog.find(str(placement["id"]))
+		var other_position := Vector2i(int(placement["x"]), int(placement["y"]))
+		var other_size := Vector2i(int(other.get("width", 1)), int(other.get("height", 1)))
+		if _rectangles_overlap(cell, size, other_position, other_size):
+			return false
+	return true
+
+func _rectangles_overlap(a: Vector2i, a_size: Vector2i, b: Vector2i, b_size: Vector2i) -> bool:
+	return a.x < b.x + b_size.x and a.x + a_size.x > b.x \
+		and a.y < b.y + b_size.y and a.y + a_size.y > b.y
+
+func place(item_id: String, cell: Vector2i) -> Dictionary:
+	var item := FurnitureCatalog.find(item_id)
+	if item.is_empty():
+		return {"ok": false, "message": "Móvel não encontrado."}
+	if not is_valid_placement(item_id, cell):
+		return {"ok": false, "message": "Esse espaço está ocupado ou fica fora do salão."}
+	var price := int(item.get("price", 0))
+	if coins < price:
+		return {"ok": false, "message": "Moedas insuficientes para esse móvel."}
+	coins -= price
+	placements.append(_make_placement(item_id, cell))
+	experience += 5
+	while experience >= 100:
+		experience -= 100
+		level += 1
+	changed.emit()
+	return {"ok": true, "message": "%s colocado." % str(item["name"])}
+
+func furniture_at(cell: Vector2i) -> Dictionary:
+	for index in range(placements.size() - 1, -1, -1):
+		var placement := placements[index]
+		var item := FurnitureCatalog.find(str(placement["id"]))
+		var position := Vector2i(int(placement["x"]), int(placement["y"]))
+		var size := Vector2i(int(item.get("width", 1)), int(item.get("height", 1)))
+		if cell.x >= position.x and cell.x < position.x + size.x \
+			and cell.y >= position.y and cell.y < position.y + size.y:
+			return placement.duplicate()
+	return {}
+
+func move(uid: int, cell: Vector2i) -> Dictionary:
+	var index := _index_for_uid(uid)
+	if index < 0:
+		return {"ok": false, "message": "O móvel selecionado não está mais disponível."}
+	var item_id := str(placements[index]["id"])
+	if not is_valid_placement(item_id, cell, uid):
+		return {"ok": false, "message": "Esse espaço está ocupado ou fica fora do salão."}
+	placements[index]["x"] = cell.x
+	placements[index]["y"] = cell.y
+	changed.emit()
+	return {"ok": true, "message": "Móvel reposicionado."}
+
+func remove(uid: int) -> bool:
+	var index := _index_for_uid(uid)
+	if index < 0:
+		return false
+	placements.remove_at(index)
+	changed.emit()
+	return true
+
+func _index_for_uid(uid: int) -> int:
+	for index in placements.size():
+		if int(placements[index]["uid"]) == uid:
+			return index
+	return -1
+
+func save_to(path: String = SAVE_PATH) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Não foi possível salvar o restaurante: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	var payload := {
+		"version": 1,
+		"coins": coins,
+		"level": level,
+		"experience": experience,
+		"placements": placements
+	}
+	file.store_string(JSON.stringify(payload))
+	return file.get_error() == OK
+
+func load_from(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Não foi possível ler o restaurante salvo: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	var payload: Variant = JSON.parse_string(file.get_as_text())
+	if not payload is Dictionary or int(payload.get("version", -1)) != 1 \
+		or not payload.get("placements") is Array:
+		push_error("O arquivo salvo do restaurante possui formato inválido.")
+		return false
+	var loaded: Array[Dictionary] = []
+	var candidate_manager := FurnitureManager.new()
+	var seen_uids: Dictionary = {}
+	for entry in payload["placements"]:
+		if not entry is Dictionary or not entry.has("id") or not entry.has("x") or not entry.has("y"):
+			push_error("O arquivo salvo contém um móvel inválido.")
+			candidate_manager.free()
+			return false
+		var item_id := str(entry["id"])
+		var cell := Vector2i(int(entry["x"]), int(entry["y"]))
+		if not candidate_manager.is_valid_placement(item_id, cell):
+			push_error("O arquivo salvo contém móveis sobrepostos ou fora do salão.")
+			candidate_manager.free()
+			return false
+		var uid := int(entry.get("uid", loaded.size() + 1))
+		if uid <= 0 or seen_uids.has(uid):
+			push_error("O arquivo salvo contém um identificador de móvel inválido.")
+			candidate_manager.free()
+			return false
+		seen_uids[uid] = true
+		var placement := {"uid": uid, "id": item_id, "x": cell.x, "y": cell.y}
+		loaded.append(placement)
+		candidate_manager.placements.append(placement)
+	candidate_manager.free()
+	placements = loaded
+	coins = maxi(0, int(payload.get("coins", 0)))
+	level = maxi(1, int(payload.get("level", 1)))
+	experience = maxi(0, int(payload.get("experience", 0)))
+	_next_uid = 1
+	for placement in placements:
+		_next_uid = maxi(_next_uid, int(placement["uid"]) + 1)
+	changed.emit()
+	return true

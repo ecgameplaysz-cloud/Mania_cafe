@@ -1,2 +1,38 @@
-# Mania_cafe
-Jogo 2d de cozinha
+# Café Aurora
+
+Fundação de um simulador original de cafeteria 2D para Android, desenvolvido em
+Godot 4.7.2 com GDScript e renderização Compatibility. O projeto é offline e usa
+arte vetorial procedural original, pronta para substituição por recursos finais.
+
+## Executar
+
+Abra `project.godot` no Godot 4.7.2 ou superior e execute a cena principal.
+Para executar os testes automatizados com o editor instalado:
+
+```sh
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+O preset `Android` está em `export_presets.cfg`. A exportação depende dos
+templates de exportação do Godot, Android SDK e JDK configurados no editor.
+O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
+
+## Controles
+
+- Toque/clique no piso para posicionar um móvel quando estiver no modo de
+  decoração.
+- Toque em um móvel no modo de decoração para selecioná-lo; toque em outro
+  espaço para movê-lo ou use **Remover**.
+- A loja mostra os modelos disponíveis e o saldo necessário para cada compra.
+- **Voltar** retorna ao modo normal. O layout é salvo localmente no dispositivo.
+
+## Estrutura
+
+- `scenes/`: cena principal, restaurante e interface.
+- `scripts/`: lógica de jogo, grade, catálogo e gerenciamento de móveis.
+- `assets/`: arte vetorial/procedural e recursos substituíveis.
+- `data/`: catálogo de móveis.
+- `tests/`: testes sem dependências de terceiros.
+- `docs/`: decisões técnicas e instruções.
+
+Consulte `docs/technical-decisions.md` para detalhes da implementação.
