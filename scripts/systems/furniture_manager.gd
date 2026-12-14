@@ -20,6 +20,7 @@ var _next_uid := 1
 var staff_levels := {"waiter": 1, "cook": 1}
 var mission := {"served": 0, "target": 3, "reward": 300, "completed": false}
 var room_level := 0
+var unlocked_recipes: Array[String] = ["coffee_milk", "espresso"]
 
 func room_size() -> Vector2i:
 	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
@@ -28,6 +29,26 @@ func expansion_cost() -> int:
 	if room_level >= ROOM_SIZES.size() - 1:
 		return 0
 	return 600 * (room_level + 1)
+
+func unlock_recipe(menu_id: String) -> Dictionary:
+	var item := MenuCatalog.find(menu_id)
+	if item.is_empty():
+		return {"ok": false, "message": "Receita não encontrada."}
+	if str(menu_id) in unlocked_recipes:
+		return {"ok": false, "message": "Esta receita já está disponível."}
+	if level < int(item.get("unlock_level", 1)):
+		return {"ok": false, "message": "Alcance o nível %d para liberar esta receita." % int(item["unlock_level"])}
+	var cost := int(item.get("unlock_cost", 0))
+	if coins < cost:
+		return {"ok": false, "message": "Moedas insuficientes para liberar a receita."}
+	coins -= cost
+	unlocked_recipes.append(menu_id)
+	experience += 10
+	while experience >= 100:
+		experience -= 100
+		level += 1
+	changed.emit()
+	return {"ok": true, "message": "%s foi adicionada ao cardápio." % str(item["name"])}
 
 func expand_restaurant() -> Dictionary:
 	if room_level >= ROOM_SIZES.size() - 1:
@@ -182,7 +203,8 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"placements": placements,
 		"staff_levels": staff_levels,
 		"mission": mission,
-		"room_level": room_level
+		"room_level": room_level,
+		"unlocked_recipes": unlocked_recipes
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -225,6 +247,13 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	candidate_manager.free()
 	placements = loaded
 	room_level = clampi(int(payload.get("room_level", 0)), 0, ROOM_SIZES.size() - 1)
+	unlocked_recipes.clear()
+	if payload.get("unlocked_recipes") is Array:
+		for menu_id in payload["unlocked_recipes"]:
+			if str(menu_id) not in unlocked_recipes:
+				unlocked_recipes.append(str(menu_id))
+	if unlocked_recipes.is_empty():
+		unlocked_recipes = ["coffee_milk", "espresso"]
 	coins = maxi(0, int(payload.get("coins", 0)))
 	level = maxi(1, int(payload.get("level", 1)))
 	experience = maxi(0, int(payload.get("experience", 0)))

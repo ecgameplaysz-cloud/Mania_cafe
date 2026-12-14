@@ -70,7 +70,11 @@ func spawn_customer() -> Dictionary:
 	for existing in customers:
 		if int(existing["table_uid"]) == int(table["uid"]):
 			return {}
-	var menu_items := MenuCatalog.all()
+	var menu_items: Array[Dictionary] = []
+	if manager != null:
+		menu_items = MenuCatalog.unlocked_for(manager.level, manager.unlocked_recipes)
+	else:
+		menu_items = MenuCatalog.all()
 	if menu_items.is_empty():
 		return {}
 	var order := menu_items[randi() % menu_items.size()]

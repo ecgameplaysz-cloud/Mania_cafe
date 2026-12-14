@@ -27,3 +27,5 @@
   Cada expansão custa moedas e valida móveis novos dentro do limite ampliado.
 - **Perfis de clientes:** `data/customer_profiles.json` define paciência,
   duração da refeição, gorjeta e identidade visual dos comportamentos.
+- **Progressão de receitas:** `data/menu_catalog.json` combina preço, tempo de
+  preparo, nível mínimo e custo de desbloqueio. IDs liberados persistem no save.

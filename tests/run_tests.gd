@@ -71,6 +71,9 @@ func _test_save_and_load() -> void:
 	writer.staff_levels["cook"] = 3
 	writer.register_served_customer()
 	writer.coins = 5000
+	writer.level = 2
+	var recipe: Dictionary = writer.unlock_recipe("pastry")
+	_check(bool(recipe["ok"]) and "pastry" in writer.unlocked_recipes, "unlocks a level-gated recipe")
 	var expansion: Dictionary = writer.expand_restaurant()
 	_check(bool(expansion["ok"]) and writer.room_level == 1 and writer.room_size() == Vector2i(14, 9), "expands the restaurant once")
 	_check(writer.is_valid_placement("plant_fern", Vector2i(13, 8)), "allows furniture in the newly expanded area")
@@ -82,6 +85,7 @@ func _test_save_and_load() -> void:
 	_check(reader.coins == writer.coins and reader.experience == writer.experience, "restores currency and experience")
 	_check(reader.staff_levels["cook"] == 3, "restores staff upgrade levels")
 	_check(reader.room_level == 1 and reader.room_size() == Vector2i(14, 9), "restores the expanded room size")
+	_check("pastry" in reader.unlocked_recipes, "restores unlocked recipes")
 	_check(not reader.furniture_at(Vector2i(8, 6)).is_empty(), "restores saved furniture positions")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()

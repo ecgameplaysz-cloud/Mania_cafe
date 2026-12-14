@@ -1,8 +1,10 @@
 {
   "version": 1,
   "items": [
-    {"id": "coffee_milk", "name": "Café com Leite", "price": 42, "prep_seconds": 5.0},
-    {"id": "espresso", "name": "Espresso Aurora", "price": 36, "prep_seconds": 4.0},
-    {"id": "pastry", "name": "Folhado de Canela", "price": 48, "prep_seconds": 7.0}
+    {"id": "coffee_milk", "name": "Café com Leite", "price": 42, "prep_seconds": 5.0, "unlock_level": 1, "unlock_cost": 0},
+    {"id": "espresso", "name": "Espresso Aurora", "price": 36, "prep_seconds": 4.0, "unlock_level": 1, "unlock_cost": 0},
+    {"id": "pastry", "name": "Folhado de Canela", "price": 48, "prep_seconds": 7.0, "unlock_level": 2, "unlock_cost": 220},
+    {"id": "iced_cocoa", "name": "Chocolate Gelado", "price": 55, "prep_seconds": 8.0, "unlock_level": 3, "unlock_cost": 360},
+    {"id": "berry_tart", "name": "Torta de Frutas", "price": 68, "prep_seconds": 9.0, "unlock_level": 4, "unlock_cost": 520}
   ]
 }

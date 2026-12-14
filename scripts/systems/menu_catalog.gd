@@ -27,3 +27,11 @@ static func find(menu_id: String) -> Dictionary:
 		if item["id"] == menu_id:
 			return item
 	return {}
+
+static func unlocked_for(level: int, unlocked_ids: Array[String]) -> Array[Dictionary]:
+	var available: Array[Dictionary] = []
+	for item in all():
+		var unlock_level := int(item.get("unlock_level", 1))
+		if unlock_level <= level or str(item["id"]) in unlocked_ids:
+			available.append(item)
+	return available

@@ -50,6 +50,7 @@ func _ready() -> void:
 	hud.service_requested.connect(_show_service_status)
 	hud.staff_upgrade_requested.connect(_upgrade_staff)
 	hud.expansion_requested.connect(_expand_restaurant)
+	hud.recipe_unlock_requested.connect(_unlock_recipe)
 	customer_service.changed.connect(_on_service_changed)
 	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
@@ -205,6 +206,12 @@ func _expand_restaurant() -> void:
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
 		restaurant_view.refresh()
+		_save_game()
+
+func _unlock_recipe(menu_id: String) -> void:
+	var result: Dictionary = manager.unlock_recipe(menu_id)
+	hud.show_message(str(result["message"]))
+	if bool(result["ok"]):
 		_save_game()
 
 func _save_game() -> void:

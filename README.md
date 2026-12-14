@@ -36,6 +36,7 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
   usando moedas.
 - Os clientes possuem perfis comportamentais: tranquilos, apressados, fiéis
   e exploradores, com diferentes paciência, tempo de consumo e gorjetas.
+- O painel **Receitas** libera pratos progressivos por nível e moedas.
 
 ## Estrutura
 

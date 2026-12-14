@@ -9,6 +9,7 @@ signal info_requested
 signal service_requested
 signal staff_upgrade_requested(role: String)
 signal expansion_requested
+signal recipe_unlock_requested(menu_id: String)
 
 var _shop_open := false
 var _coins_label: Label
@@ -23,6 +24,7 @@ var _build_button: Button
 var _info_dialog: AcceptDialog
 var _service_label: Label
 var _staff_panel: PanelContainer
+var _recipe_panel: PanelContainer
 
 func _ready() -> void:
 	_build_interface()
@@ -92,6 +94,8 @@ func _build_interface() -> void:
 	service_button.pressed.connect(service_requested.emit)
 	var staff_button := _toolbar_button(buttons, "Equipe")
 	staff_button.pressed.connect(_toggle_staff_panel)
+	var toolbar_recipe_button := _toolbar_button(buttons, "Receitas")
+	toolbar_recipe_button.pressed.connect(_toggle_recipe_panel)
 	var expansion_button := _toolbar_button(buttons, "Ampliar")
 	expansion_button.pressed.connect(expansion_requested.emit)
 	_remove_button = _toolbar_button(buttons, "Remover")
@@ -136,6 +140,29 @@ func _build_interface() -> void:
 	cook_button.pressed.connect(func() -> void: staff_upgrade_requested.emit("cook"))
 	cook_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
 	staff_box.add_child(cook_button)
+	_recipe_panel = _panel(root, 0.20, 0.22, 0.395, 0.69)
+	_recipe_panel.hide()
+	var recipe_box := VBoxContainer.new()
+	recipe_box.add_theme_constant_override("separation", 8)
+	_recipe_panel.add_child(recipe_box)
+	var recipe_title := Label.new()
+	recipe_title.text = "CARDÁPIO"
+	recipe_title.add_theme_font_size_override("font_size", 17)
+	recipe_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	recipe_box.add_child(recipe_title)
+	var recipe_scroll := ScrollContainer.new()
+	recipe_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	recipe_box.add_child(recipe_scroll)
+	var recipe_list := VBoxContainer.new()
+	recipe_list.add_theme_constant_override("separation", 6)
+	recipe_scroll.add_child(recipe_list)
+	for item in MenuCatalog.all():
+		var recipe_button := Button.new()
+		recipe_button.text = "%s  ·  %d" % [str(item["name"]), int(item.get("unlock_cost", 0))]
+		recipe_button.custom_minimum_size = Vector2(0, 44)
+		recipe_button.pressed.connect(func() -> void: recipe_unlock_requested.emit(str(item["id"])))
+		recipe_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
+		recipe_list.add_child(recipe_button)
 	var shop_box := VBoxContainer.new()
 	shop_box.add_theme_constant_override("separation", 8)
 	_shop_panel.add_child(shop_box)
@@ -217,6 +244,9 @@ func _toggle_shop() -> void:
 
 func _toggle_staff_panel() -> void:
 	_staff_panel.visible = not _staff_panel.visible
+
+func _toggle_recipe_panel() -> void:
+	_recipe_panel.visible = not _recipe_panel.visible
 
 func _rebuild_catalog() -> void:
 	for child in _shop_list.get_children():
