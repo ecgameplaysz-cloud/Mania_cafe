@@ -31,3 +31,5 @@
   preparo, nível mínimo e custo de desbloqueio. IDs liberados persistem no save.
 - **Reputação:** visitas concluídas produzem avaliações de 1 a 5 estrelas.
   Paciência restante e gorjetas influenciam a nota; dados são persistidos.
+- **Ciclo diário:** uma meta diária de atendimentos concede moedas, XP e
+  sequência; cada dia aumenta progressivamente o objetivo e a recompensa.

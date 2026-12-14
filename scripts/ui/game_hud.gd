@@ -10,6 +10,7 @@ signal service_requested
 signal staff_upgrade_requested(role: String)
 signal expansion_requested
 signal recipe_unlock_requested(menu_id: String)
+signal advance_day_requested
 
 var _shop_open := false
 var _coins_label: Label
@@ -26,6 +27,7 @@ var _service_label: Label
 var _staff_panel: PanelContainer
 var _recipe_panel: PanelContainer
 var _reputation_label: Label
+var _day_label: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -62,6 +64,10 @@ func _build_interface() -> void:
 	_reputation_label.add_theme_font_size_override("font_size", 16)
 	_reputation_label.add_theme_color_override("font_color", Color("#E7C873"))
 	title_row.add_child(_reputation_label)
+	_day_label = Label.new()
+	_day_label.add_theme_font_size_override("font_size", 16)
+	_day_label.add_theme_color_override("font_color", Color("#C9D6CD"))
+	title_row.add_child(_day_label)
 	_service_label = Label.new()
 	_service_label.add_theme_font_size_override("font_size", 16)
 	_service_label.add_theme_color_override("font_color", Color("#BFD1C5"))
@@ -103,6 +109,8 @@ func _build_interface() -> void:
 	toolbar_recipe_button.pressed.connect(_toggle_recipe_panel)
 	var expansion_button := _toolbar_button(buttons, "Ampliar")
 	expansion_button.pressed.connect(expansion_requested.emit)
+	var day_button := _toolbar_button(buttons, "Próximo dia")
+	day_button.pressed.connect(advance_day_requested.emit)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()
@@ -291,6 +299,13 @@ func update_service(waiting: int, ready: int, total: int, mission_served: int = 
 func update_reputation(reputation: float, average_rating: float) -> void:
 	if is_instance_valid(_reputation_label):
 		_reputation_label.text = "★ %.1f  ·  %d%%" % [average_rating, roundi(reputation)]
+
+func update_day(day_number: int, served: int, target: int, streak: int, completed: bool) -> void:
+	if is_instance_valid(_day_label):
+		var status := "META %d/%d" % [served, target]
+		if completed:
+			status = "META COMPLETA"
+		_day_label.text = "DIA %d  ·  %s  ·  SEQUÊNCIA %d" % [day_number, status, streak]
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"

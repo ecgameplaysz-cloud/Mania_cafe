@@ -38,6 +38,7 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
   e exploradores, com diferentes paciência, tempo de consumo e gorjetas.
 - O painel **Receitas** libera pratos progressivos por nível e moedas.
 - A interface mostra reputação média e avaliação das visitas concluídas.
+- O botão **Próximo dia** conclui a jornada atual e inicia uma nova meta diária.
 
 ## Estrutura
 

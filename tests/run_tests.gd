@@ -71,6 +71,14 @@ func _test_save_and_load() -> void:
 	writer.staff_levels["cook"] = 3
 	writer.register_served_customer()
 	writer.register_review(5)
+	writer.register_served_customer()
+	writer.register_served_customer()
+	writer.register_served_customer()
+	writer.register_served_customer()
+	writer.register_served_customer()
+	_check(bool(writer.daily_goal["completed"]) and writer.streak == 1, "completes and rewards the daily goal")
+	var next_day: Dictionary = writer.advance_day()
+	_check(bool(next_day["ok"]) and writer.day_number == 2 and writer.daily_goal["served"] == 0, "advances to the next day")
 	writer.coins = 5000
 	writer.level = 2
 	var recipe: Dictionary = writer.unlock_recipe("pastry")
@@ -88,6 +96,7 @@ func _test_save_and_load() -> void:
 	_check(reader.room_level == 1 and reader.room_size() == Vector2i(14, 9), "restores the expanded room size")
 	_check("pastry" in reader.unlocked_recipes, "restores unlocked recipes")
 	_check(reader.review_count == 1 and reader.average_rating() == 5.0, "restores customer reputation")
+	_check(reader.day_number == 2 and reader.streak == 1, "restores the daily cycle and streak")
 	_check(not reader.furniture_at(Vector2i(8, 6)).is_empty(), "restores saved furniture positions")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()

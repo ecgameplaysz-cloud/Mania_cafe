@@ -51,6 +51,7 @@ func _ready() -> void:
 	hud.staff_upgrade_requested.connect(_upgrade_staff)
 	hud.expansion_requested.connect(_expand_restaurant)
 	hud.recipe_unlock_requested.connect(_unlock_recipe)
+	hud.advance_day_requested.connect(_advance_day)
 	customer_service.changed.connect(_on_service_changed)
 	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
@@ -166,6 +167,13 @@ func _on_manager_changed() -> void:
 	if is_instance_valid(hud):
 		hud.update_player(manager.coins, manager.level, manager.experience)
 		hud.update_reputation(manager.reputation, manager.average_rating())
+		hud.update_day(
+			manager.day_number,
+			int(manager.daily_goal["served"]),
+			int(manager.daily_goal["target"]),
+			manager.streak,
+			bool(manager.daily_goal["completed"])
+		)
 		_update_service_hud()
 
 func _on_service_changed() -> void:
@@ -211,6 +219,12 @@ func _expand_restaurant() -> void:
 
 func _unlock_recipe(menu_id: String) -> void:
 	var result: Dictionary = manager.unlock_recipe(menu_id)
+	hud.show_message(str(result["message"]))
+	if bool(result["ok"]):
+		_save_game()
+
+func _advance_day() -> void:
+	var result: Dictionary = manager.advance_day()
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
 		_save_game()

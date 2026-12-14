@@ -24,6 +24,10 @@ var unlocked_recipes: Array[String] = ["coffee_milk", "espresso"]
 var reputation := 50.0
 var review_count := 0
 var reputation_total := 0.0
+var day_number := 1
+var daily_goal := {"target": 5, "served": 0, "reward": 400, "completed": false}
+var best_streak := 0
+var streak := 0
 
 func room_size() -> Vector2i:
 	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
@@ -175,6 +179,16 @@ func upgrade_staff(role: String) -> Dictionary:
 	return {"ok": true, "message": "Equipe melhorada para o nível %d." % (level + 1)}
 
 func register_served_customer() -> void:
+	daily_goal["served"] = mini(int(daily_goal["served"]) + 1, int(daily_goal["target"]))
+	if int(daily_goal["served"]) >= int(daily_goal["target"]) and not bool(daily_goal["completed"]):
+		daily_goal["completed"] = true
+		streak += 1
+		best_streak = maxi(best_streak, streak)
+		coins += int(daily_goal["reward"]) + mini(streak * 25, 250)
+		experience += 25
+		while experience >= 100:
+			experience -= 100
+			level += 1
 	if bool(mission.get("completed", false)):
 		return
 	mission["served"] = mini(int(mission["served"]) + 1, int(mission["target"]))
@@ -199,6 +213,19 @@ func average_rating() -> float:
 		return 5.0
 	return reputation_total / float(review_count)
 
+func advance_day() -> Dictionary:
+	if not bool(daily_goal["completed"]):
+		streak = 0
+	day_number += 1
+	daily_goal = {
+		"target": 5 + mini(day_number / 3, 5),
+		"served": 0,
+		"reward": 400 + mini(day_number * 30, 300),
+		"completed": false
+	}
+	changed.emit()
+	return {"ok": true, "message": "Dia %d iniciado." % day_number}
+
 func _index_for_uid(uid: int) -> int:
 	for index in placements.size():
 		if int(placements[index]["uid"]) == uid:
@@ -222,7 +249,11 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"unlocked_recipes": unlocked_recipes,
 		"reputation": reputation,
 		"review_count": review_count,
-		"reputation_total": reputation_total
+		"reputation_total": reputation_total,
+		"day_number": day_number,
+		"daily_goal": daily_goal,
+		"streak": streak,
+		"best_streak": best_streak
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -241,6 +272,7 @@ func load_from(path: String = SAVE_PATH) -> bool:
 		return false
 	var loaded: Array[Dictionary] = []
 	var candidate_manager := FurnitureManager.new()
+	candidate_manager.room_level = clampi(int(payload.get("room_level", 0)), 0, ROOM_SIZES.size() - 1)
 	var seen_uids: Dictionary = {}
 	for entry in payload["placements"]:
 		if not entry is Dictionary or not entry.has("id") or not entry.has("x") or not entry.has("y"):
@@ -268,6 +300,17 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	reputation = clampf(float(payload.get("reputation", 50.0)), 0.0, 100.0)
 	review_count = maxi(0, int(payload.get("review_count", 0)))
 	reputation_total = maxf(0.0, float(payload.get("reputation_total", 0.0)))
+	day_number = maxi(1, int(payload.get("day_number", 1)))
+	streak = maxi(0, int(payload.get("streak", 0)))
+	best_streak = maxi(streak, int(payload.get("best_streak", 0)))
+	if payload.get("daily_goal") is Dictionary:
+		var saved_goal: Dictionary = payload["daily_goal"]
+		daily_goal = {
+			"target": maxi(1, int(saved_goal.get("target", 5))),
+			"served": clampi(int(saved_goal.get("served", 0)), 0, maxi(1, int(saved_goal.get("target", 5)))),
+			"reward": maxi(0, int(saved_goal.get("reward", 400))),
+			"completed": bool(saved_goal.get("completed", false))
+		}
 	unlocked_recipes.clear()
 	if payload.get("unlocked_recipes") is Array:
 		for menu_id in payload["unlocked_recipes"]:
