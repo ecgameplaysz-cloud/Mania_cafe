@@ -23,3 +23,5 @@
 - **Progressão da equipe:** Lia e Davi possuem níveis persistentes de 1 a 5.
   Melhorias custam moedas e aumentam a frequência de atendimento ou a
   velocidade da cozinha. Servir o objetivo atual concede moedas e experiência.
+- **Expansão do salão:** cinco dimensões progressivas vão de 12×8 a 20×12.
+  Cada expansão custa moedas e valida móveis novos dentro do limite ampliado.

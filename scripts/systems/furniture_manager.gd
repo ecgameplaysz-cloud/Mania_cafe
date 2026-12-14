@@ -3,8 +3,14 @@ extends Node
 
 signal changed
 
-const ROOM_SIZE := Vector2i(12, 8)
 const SAVE_PATH := "user://restaurant.json"
+const ROOM_SIZES := [
+	Vector2i(12, 8),
+	Vector2i(14, 9),
+	Vector2i(16, 10),
+	Vector2i(18, 11),
+	Vector2i(20, 12)
+]
 
 var coins := 1800
 var level := 1
@@ -13,6 +19,30 @@ var placements: Array[Dictionary] = []
 var _next_uid := 1
 var staff_levels := {"waiter": 1, "cook": 1}
 var mission := {"served": 0, "target": 3, "reward": 300, "completed": false}
+var room_level := 0
+
+func room_size() -> Vector2i:
+	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
+
+func expansion_cost() -> int:
+	if room_level >= ROOM_SIZES.size() - 1:
+		return 0
+	return 600 * (room_level + 1)
+
+func expand_restaurant() -> Dictionary:
+	if room_level >= ROOM_SIZES.size() - 1:
+		return {"ok": false, "message": "O estabelecimento já atingiu a área máxima."}
+	var cost := expansion_cost()
+	if coins < cost:
+		return {"ok": false, "message": "Moedas insuficientes para expandir o salão."}
+	coins -= cost
+	room_level += 1
+	experience += 15
+	while experience >= 100:
+		experience -= 100
+		level += 1
+	changed.emit()
+	return {"ok": true, "message": "Salão ampliado para %dx%d." % [room_size().x, room_size().y]}
 
 func create_starter_layout() -> void:
 	placements = [
@@ -36,7 +66,8 @@ func is_valid_placement(item_id: String, cell: Vector2i, ignored_uid: int = -1) 
 	if item.is_empty():
 		return false
 	var size := Vector2i(int(item.get("width", 1)), int(item.get("height", 1)))
-	if cell.x < 0 or cell.y < 0 or cell.x + size.x > ROOM_SIZE.x or cell.y + size.y > ROOM_SIZE.y:
+	var room := room_size()
+	if cell.x < 0 or cell.y < 0 or cell.x + size.x > room.x or cell.y + size.y > room.y:
 		return false
 	for placement in placements:
 		if int(placement["uid"]) == ignored_uid:
@@ -150,7 +181,8 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"experience": experience,
 		"placements": placements,
 		"staff_levels": staff_levels,
-		"mission": mission
+		"mission": mission,
+		"room_level": room_level
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -192,6 +224,7 @@ func load_from(path: String = SAVE_PATH) -> bool:
 		candidate_manager.placements.append(placement)
 	candidate_manager.free()
 	placements = loaded
+	room_level = clampi(int(payload.get("room_level", 0)), 0, ROOM_SIZES.size() - 1)
 	coins = maxi(0, int(payload.get("coins", 0)))
 	level = maxi(1, int(payload.get("level", 1)))
 	experience = maxi(0, int(payload.get("experience", 0)))

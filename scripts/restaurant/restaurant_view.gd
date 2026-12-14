@@ -74,9 +74,12 @@ func screen_to_cell(screen_position: Vector2) -> Vector2i:
 	return candidate
 
 func refresh() -> void:
+	if manager != null:
+		room_center = manager.room_size()
 	_refresh_customers()
 	_refresh_staff()
 	if manager != null:
+		room_center = manager.room_size()
 		var active: Dictionary = {}
 		for placement in manager.placements:
 			var uid := int(placement["uid"])

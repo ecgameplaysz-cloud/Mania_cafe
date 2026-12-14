@@ -8,6 +8,7 @@ signal remove_requested
 signal info_requested
 signal service_requested
 signal staff_upgrade_requested(role: String)
+signal expansion_requested
 
 var _shop_open := false
 var _coins_label: Label
@@ -91,6 +92,8 @@ func _build_interface() -> void:
 	service_button.pressed.connect(service_requested.emit)
 	var staff_button := _toolbar_button(buttons, "Equipe")
 	staff_button.pressed.connect(_toggle_staff_panel)
+	var expansion_button := _toolbar_button(buttons, "Ampliar")
+	expansion_button.pressed.connect(expansion_requested.emit)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()

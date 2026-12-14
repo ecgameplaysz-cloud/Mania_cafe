@@ -70,12 +70,18 @@ func _test_save_and_load() -> void:
 	writer.place("chair_rose", Vector2i(8, 6))
 	writer.staff_levels["cook"] = 3
 	writer.register_served_customer()
+	writer.coins = 5000
+	var expansion: Dictionary = writer.expand_restaurant()
+	_check(bool(expansion["ok"]) and writer.room_level == 1 and writer.room_size() == Vector2i(14, 9), "expands the restaurant once")
+	_check(writer.is_valid_placement("plant_fern", Vector2i(13, 8)), "allows furniture in the newly expanded area")
+	_check(not writer.is_valid_placement("plant_fern", Vector2i(14, 8)), "rejects furniture outside the expanded area")
 	_check(writer.save_to(path), "saves furniture and player state")
 	var reader: FurnitureManager = MANAGER_SCRIPT.new()
 	_check(reader.load_from(path), "loads saved furniture")
 	_check(reader.placements.size() == writer.placements.size(), "restores furniture count")
 	_check(reader.coins == writer.coins and reader.experience == writer.experience, "restores currency and experience")
 	_check(reader.staff_levels["cook"] == 3, "restores staff upgrade levels")
+	_check(reader.room_level == 1 and reader.room_size() == Vector2i(14, 9), "restores the expanded room size")
 	_check(not reader.furniture_at(Vector2i(8, 6)).is_empty(), "restores saved furniture positions")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()

@@ -32,6 +32,8 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
   preparam pedidos automaticamente; o toque manual continua disponível.
 - O botão **Equipe** abre melhorias de Lia e Davi. As melhorias são pagas com
   moedas e persistem no salvamento local.
+- O botão **Ampliar** aumenta o salão em etapas, até o limite de 20×12,
+  usando moedas.
 
 ## Estrutura
 
