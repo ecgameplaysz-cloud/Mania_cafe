@@ -35,3 +35,5 @@
   sequência; cada dia aumenta progressivamente o objetivo e a recompensa.
 - **Conquistas:** `data/achievements.json` define marcos de visitas,
   reputação, expansão, receitas e sequência. Recompensas são únicas e persistidas.
+- **Onboarding:** uma sequência curta avança pelas ações principais e pode ser
+  ignorada. O progresso fica persistido no save local.

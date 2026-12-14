@@ -40,6 +40,8 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
 - A interface mostra reputação média e avaliação das visitas concluídas.
 - O botão **Próximo dia** conclui a jornada atual e inicia uma nova meta diária.
 - O painel **Conquistas** mostra progresso e recompensas desbloqueadas uma vez.
+- No primeiro uso, um guia curto orienta decoração, atendimento, receitas,
+  equipe e expansão; o progresso pode ser salvo ou ignorado.
 
 ## Estrutura
 

@@ -52,6 +52,7 @@ func _ready() -> void:
 	hud.expansion_requested.connect(_expand_restaurant)
 	hud.recipe_unlock_requested.connect(_unlock_recipe)
 	hud.advance_day_requested.connect(_advance_day)
+	hud.tutorial_skipped.connect(_skip_tutorial)
 	customer_service.changed.connect(_on_service_changed)
 	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
@@ -86,6 +87,9 @@ func _handle_service_tap(cell: Vector2i) -> void:
 	var result: Dictionary = customer_service.advance_at(cell)
 	if str(result.get("message", "")) != "":
 		hud.show_message(str(result["message"]))
+	if bool(result["ok"]):
+		manager.advance_tutorial(1)
+		_save_game()
 
 func _handle_build_tap(cell: Vector2i) -> void:
 	if moving_uid > 0:
@@ -113,6 +117,7 @@ func _handle_build_tap(cell: Vector2i) -> void:
 	var result: Dictionary = manager.place(chosen_item_id, cell)
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
+		manager.advance_tutorial(0)
 		_save_game()
 
 func _toggle_build_mode() -> void:
@@ -176,6 +181,7 @@ func _on_manager_changed() -> void:
 			bool(manager.daily_goal["completed"])
 		)
 		hud.update_achievements(manager.achievements, manager.unlocked_achievements, manager)
+		hud.update_tutorial(manager.tutorial_step, manager.tutorial_completed, manager.TUTORIAL_STEPS)
 		_update_service_hud()
 
 func _on_service_changed() -> void:
@@ -210,6 +216,7 @@ func _upgrade_staff(role: String) -> void:
 	var result: Dictionary = staff_service.upgrade(role)
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
+		manager.advance_tutorial(3)
 		_save_game()
 
 func _expand_restaurant() -> void:
@@ -217,13 +224,19 @@ func _expand_restaurant() -> void:
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
 		restaurant_view.refresh()
+		manager.advance_tutorial(4)
 		_save_game()
 
 func _unlock_recipe(menu_id: String) -> void:
 	var result: Dictionary = manager.unlock_recipe(menu_id)
 	hud.show_message(str(result["message"]))
 	if bool(result["ok"]):
+		manager.advance_tutorial(2)
 		_save_game()
+
+func _skip_tutorial() -> void:
+	manager.skip_tutorial()
+	_save_game()
 
 func _advance_day() -> void:
 	var result: Dictionary = manager.advance_day()

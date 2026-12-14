@@ -71,6 +71,8 @@ func _test_save_and_load() -> void:
 	writer.staff_levels["cook"] = 3
 	writer.register_served_customer()
 	writer.register_review(5)
+	writer.advance_tutorial(0)
+	_check(writer.tutorial_step == 1 and not writer.tutorial_completed, "advances the onboarding guide")
 	var visit_unlocked: Array[String] = writer.evaluate_achievements()
 	_check("first_visit" in writer.unlocked_achievements, "unlocks the first visit achievement")
 	writer.register_served_customer()
@@ -101,6 +103,7 @@ func _test_save_and_load() -> void:
 	_check(reader.day_number == 2 and reader.streak == 1, "restores the daily cycle and streak")
 	_check(reader.evaluate_achievements().is_empty() or reader.unlocked_achievements.size() >= 1, "evaluates achievements from the saved state")
 	_check("first_visit" in reader.unlocked_achievements, "restores unlocked achievements")
+	_check(reader.tutorial_step == 1 and not reader.tutorial_completed, "restores onboarding progress")
 	_check(not reader.furniture_at(Vector2i(8, 6)).is_empty(), "restores saved furniture positions")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()

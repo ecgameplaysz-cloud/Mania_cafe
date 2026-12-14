@@ -28,6 +28,16 @@ var day_number := 1
 var daily_goal := {"target": 5, "served": 0, "reward": 400, "completed": false}
 var best_streak := 0
 var streak := 0
+var tutorial_step := 0
+var tutorial_completed := false
+const TUTORIAL_STEPS := [
+	{"title": "Bem-vindo ao Café Aurora", "text": "Abra Decorar e coloque um móvel no salão."},
+	{"title": "Atenda um cliente", "text": "No modo normal, toque no cliente para fazer o pedido."},
+	{"title": "Conheça o cardápio", "text": "Abra Receitas e escolha uma receita disponível."},
+	{"title": "Treine a equipe", "text": "Abra Equipe e melhore Lia ou Davi."},
+	{"title": "Amplie o salão", "text": "Use Ampliar para desbloquear mais espaço."},
+	{"title": "Você está pronta!", "text": "Gerencie clientes, equipe e metas para fazer o café crescer."}
+]
 var total_served := 0
 var unlocked_achievements: Array[String] = []
 var achievements: Array[Dictionary] = []
@@ -237,6 +247,22 @@ func advance_day() -> Dictionary:
 	evaluate_achievements()
 	return {"ok": true, "message": "Dia %d iniciado." % day_number}
 
+func advance_tutorial(expected_step: int = -1) -> bool:
+	if tutorial_completed:
+		return false
+	if expected_step >= 0 and tutorial_step != expected_step:
+		return false
+	tutorial_step = mini(tutorial_step + 1, TUTORIAL_STEPS.size() - 1)
+	if tutorial_step >= TUTORIAL_STEPS.size() - 1:
+		tutorial_completed = true
+	changed.emit()
+	return true
+
+func skip_tutorial() -> void:
+	tutorial_completed = true
+	tutorial_step = TUTORIAL_STEPS.size() - 1
+	changed.emit()
+
 func _load_achievements() -> void:
 	if not achievements.is_empty():
 		return
@@ -312,7 +338,9 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"streak": streak,
 		"best_streak": best_streak,
 		"total_served": total_served,
-		"unlocked_achievements": unlocked_achievements
+		"unlocked_achievements": unlocked_achievements,
+		"tutorial_step": tutorial_step,
+		"tutorial_completed": tutorial_completed
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -367,6 +395,8 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	if payload.get("unlocked_achievements") is Array:
 		for achievement_id in payload["unlocked_achievements"]:
 			unlocked_achievements.append(str(achievement_id))
+	tutorial_step = clampi(int(payload.get("tutorial_step", 0)), 0, TUTORIAL_STEPS.size() - 1)
+	tutorial_completed = bool(payload.get("tutorial_completed", false))
 	if payload.get("daily_goal") is Dictionary:
 		var saved_goal: Dictionary = payload["daily_goal"]
 		daily_goal = {

@@ -12,6 +12,7 @@ signal expansion_requested
 signal recipe_unlock_requested(menu_id: String)
 signal advance_day_requested
 signal achievements_requested
+signal tutorial_skipped
 
 var _shop_open := false
 var _coins_label: Label
@@ -31,6 +32,9 @@ var _reputation_label: Label
 var _day_label: Label
 var _achievements_panel: PanelContainer
 var _achievement_list: VBoxContainer
+var _tutorial_panel: PanelContainer
+var _tutorial_title: Label
+var _tutorial_text: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -136,6 +140,25 @@ func _build_interface() -> void:
 
 	_shop_panel = _panel(root, 0.705, 0.20, 0.975, 0.80)
 	_shop_panel.hide()
+	_tutorial_panel = _panel(root, 0.025, 0.22, 0.19, 0.56)
+	_tutorial_panel.hide()
+	var tutorial_box := VBoxContainer.new()
+	tutorial_box.add_theme_constant_override("separation", 7)
+	_tutorial_panel.add_child(tutorial_box)
+	_tutorial_title = Label.new()
+	_tutorial_title.add_theme_font_size_override("font_size", 16)
+	_tutorial_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	tutorial_box.add_child(_tutorial_title)
+	_tutorial_text = Label.new()
+	_tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_text.add_theme_font_size_override("font_size", 14)
+	tutorial_box.add_child(_tutorial_text)
+	var skip_button := Button.new()
+	skip_button.text = "Pular guia"
+	skip_button.custom_minimum_size = Vector2(0, 38)
+	skip_button.pressed.connect(tutorial_skipped.emit)
+	skip_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
+	tutorial_box.add_child(skip_button)
 	_staff_panel = _panel(root, 0.405, 0.22, 0.685, 0.69)
 	_staff_panel.hide()
 	var staff_box := VBoxContainer.new()
@@ -348,6 +371,17 @@ func update_achievements(items: Array, unlocked: Array[String], manager: Furnitu
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_color_override("font_color", Color("#E7C873") if is_unlocked else Color("#C9D6CD"))
 		_achievement_list.add_child(label)
+
+func update_tutorial(step: int, completed: bool, steps: Array) -> void:
+	if not is_instance_valid(_tutorial_panel):
+		return
+	_tutorial_panel.visible = not completed
+	if completed:
+		return
+	if step < 0 or step >= steps.size():
+		return
+	_tutorial_title.text = str(steps[step]["title"])
+	_tutorial_text.text = str(steps[step]["text"])
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"
