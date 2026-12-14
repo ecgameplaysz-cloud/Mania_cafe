@@ -49,16 +49,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
-        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
-        uses: android-actions/setup-android@v3
-
       - name: Instalar plataforma e ferramentas Android
-        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        id: android_sdk
+        if: steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Instalar templates de exportação Android
-        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        id: android_templates
+        if: steps.project.outcome == 'success' && steps.tests.outcome == 'success' && steps.android_sdk.outcome == 'success'
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
@@ -69,7 +78,8 @@ jobs:
           cp "$RUNNER_TEMP/godot-templates/templates/"* "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
 
       - name: Configurar caminhos do Android no Godot
-        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        id: android_paths
+        if: steps.project.outcome == 'success' && steps.tests.outcome == 'success' && steps.android_sdk.outcome == 'success' && steps.android_templates.outcome == 'success'
         run: |
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -81,7 +91,7 @@ jobs:
 
       - name: Exportar APK debug
         id: android
-        if: always() && steps.project.outcome == 'success' && steps.tests.outcome == 'success'
+        if: steps.project.outcome == 'success' && steps.tests.outcome == 'success' && steps.android_sdk.outcome == 'success' && steps.android_templates.outcome == 'success' && steps.android_paths.outcome == 'success'
         run: |
           set -o pipefail
           mkdir -p build/android
