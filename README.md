@@ -42,6 +42,8 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
 - O painel **Conquistas** mostra progresso e recompensas desbloqueadas uma vez.
 - No primeiro uso, um guia curto orienta decoração, atendimento, receitas,
   equipe e expansão; o progresso pode ser salvo ou ignorado.
+- O painel **Ajustes** oferece movimento reduzido, texto maior,
+  salvamento automático e backup/restauração local.
 
 ## Estrutura
 

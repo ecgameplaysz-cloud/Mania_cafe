@@ -37,3 +37,5 @@
   reputação, expansão, receitas e sequência. Recompensas são únicas e persistidas.
 - **Onboarding:** uma sequência curta avança pelas ações principais e pode ser
   ignorada. O progresso fica persistido no save local.
+- **Ajustes e backup:** preferências ficam no mesmo JSON versionado. O backup
+  local usa `restaurant_backup.json`, sem conta ou serviço externo.

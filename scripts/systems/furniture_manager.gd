@@ -41,7 +41,9 @@ const TUTORIAL_STEPS := [
 var total_served := 0
 var unlocked_achievements: Array[String] = []
 var achievements: Array[Dictionary] = []
+var settings := {"reduced_motion": false, "large_text": false, "auto_save": true}
 const ACHIEVEMENTS_PATH := "res://data/achievements.json"
+const BACKUP_PATH := "user://restaurant_backup.json"
 
 func room_size() -> Vector2i:
 	return ROOM_SIZES[clampi(room_level, 0, ROOM_SIZES.size() - 1)]
@@ -247,6 +249,47 @@ func advance_day() -> Dictionary:
 	evaluate_achievements()
 	return {"ok": true, "message": "Dia %d iniciado." % day_number}
 
+func update_setting(key: String, value: bool) -> void:
+	if settings.has(key):
+		settings[key] = value
+	changed.emit()
+
+func create_backup() -> bool:
+	if not save_to(BACKUP_PATH):
+		return false
+	return true
+
+func restore_backup() -> bool:
+	if not FileAccess.file_exists(BACKUP_PATH):
+		return false
+	var restored := load_from(BACKUP_PATH)
+	if restored:
+		changed.emit()
+	return restored
+
+func reset_progress() -> bool:
+	coins = 1800
+	level = 1
+	experience = 35
+	room_level = 0
+	staff_levels = {"waiter": 1, "cook": 1}
+	unlocked_recipes = ["coffee_milk", "espresso"]
+	reputation = 50.0
+	review_count = 0
+	reputation_total = 0.0
+	day_number = 1
+	daily_goal = {"target": 5, "served": 0, "reward": 400, "completed": false}
+	streak = 0
+	best_streak = 0
+	total_served = 0
+	unlocked_achievements.clear()
+	tutorial_step = 0
+	tutorial_completed = false
+	mission = {"served": 0, "target": 3, "reward": 300, "completed": false}
+	create_starter_layout()
+	changed.emit()
+	return save_to()
+
 func advance_tutorial(expected_step: int = -1) -> bool:
 	if tutorial_completed:
 		return false
@@ -340,7 +383,8 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"total_served": total_served,
 		"unlocked_achievements": unlocked_achievements,
 		"tutorial_step": tutorial_step,
-		"tutorial_completed": tutorial_completed
+		"tutorial_completed": tutorial_completed,
+		"settings": settings
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -397,6 +441,9 @@ func load_from(path: String = SAVE_PATH) -> bool:
 			unlocked_achievements.append(str(achievement_id))
 	tutorial_step = clampi(int(payload.get("tutorial_step", 0)), 0, TUTORIAL_STEPS.size() - 1)
 	tutorial_completed = bool(payload.get("tutorial_completed", false))
+	if payload.get("settings") is Dictionary:
+		for key in ["reduced_motion", "large_text", "auto_save"]:
+			settings[key] = bool(payload["settings"].get(key, settings[key]))
 	if payload.get("daily_goal") is Dictionary:
 		var saved_goal: Dictionary = payload["daily_goal"]
 		daily_goal = {

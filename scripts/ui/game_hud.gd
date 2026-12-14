@@ -13,6 +13,11 @@ signal recipe_unlock_requested(menu_id: String)
 signal advance_day_requested
 signal achievements_requested
 signal tutorial_skipped
+signal settings_requested
+signal backup_requested
+signal restore_requested
+signal reset_requested
+signal setting_changed(key: String, value: bool)
 
 var _shop_open := false
 var _coins_label: Label
@@ -32,6 +37,7 @@ var _reputation_label: Label
 var _day_label: Label
 var _achievements_panel: PanelContainer
 var _achievement_list: VBoxContainer
+var _settings_panel: PanelContainer
 var _tutorial_panel: PanelContainer
 var _tutorial_title: Label
 var _tutorial_text: Label
@@ -120,6 +126,8 @@ func _build_interface() -> void:
 	day_button.pressed.connect(advance_day_requested.emit)
 	var achievements_button := _toolbar_button(buttons, "Conquistas")
 	achievements_button.pressed.connect(_toggle_achievements)
+	var settings_button := _toolbar_button(buttons, "Ajustes")
+	settings_button.pressed.connect(_toggle_settings)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()
@@ -220,6 +228,34 @@ func _build_interface() -> void:
 	_achievement_list = VBoxContainer.new()
 	_achievement_list.add_theme_constant_override("separation", 6)
 	achievement_scroll.add_child(_achievement_list)
+	_settings_panel = _panel(root, 0.405, 0.22, 0.685, 0.69)
+	_settings_panel.hide()
+	var settings_box := VBoxContainer.new()
+	settings_box.add_theme_constant_override("separation", 8)
+	_settings_panel.add_child(settings_box)
+	var settings_title := Label.new()
+	settings_title.text = "AJUSTES"
+	settings_title.add_theme_font_size_override("font_size", 17)
+	settings_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	settings_box.add_child(settings_title)
+	_add_setting_toggle(settings_box, "Movimento reduzido", "reduced_motion")
+	_add_setting_toggle(settings_box, "Texto maior", "large_text")
+	_add_setting_toggle(settings_box, "Salvamento automático", "auto_save")
+	var backup_button := Button.new()
+	backup_button.text = "Criar backup local"
+	backup_button.custom_minimum_size = Vector2(0, 44)
+	backup_button.pressed.connect(backup_requested.emit)
+	settings_box.add_child(backup_button)
+	var restore_button := Button.new()
+	restore_button.text = "Restaurar backup"
+	restore_button.custom_minimum_size = Vector2(0, 44)
+	restore_button.pressed.connect(restore_requested.emit)
+	settings_box.add_child(restore_button)
+	var reset_button := Button.new()
+	reset_button.text = "Reiniciar progresso"
+	reset_button.custom_minimum_size = Vector2(0, 44)
+	reset_button.pressed.connect(reset_requested.emit)
+	settings_box.add_child(reset_button)
 	var shop_box := VBoxContainer.new()
 	shop_box.add_theme_constant_override("separation", 8)
 	_shop_panel.add_child(shop_box)
@@ -309,6 +345,16 @@ func _toggle_achievements() -> void:
 	if not is_instance_valid(_achievements_panel):
 		return
 	_achievements_panel.visible = not _achievements_panel.visible
+
+func _toggle_settings() -> void:
+	_settings_panel.visible = not _settings_panel.visible
+
+func _add_setting_toggle(parent: Control, text: String, key: String) -> void:
+	var toggle := CheckButton.new()
+	toggle.text = text
+	toggle.button_pressed = false
+	toggle.toggled.connect(func(value: bool) -> void: setting_changed.emit(key, value))
+	parent.add_child(toggle)
 
 func _rebuild_catalog() -> void:
 	for child in _shop_list.get_children():

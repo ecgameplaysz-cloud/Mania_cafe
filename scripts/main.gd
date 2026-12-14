@@ -53,6 +53,10 @@ func _ready() -> void:
 	hud.recipe_unlock_requested.connect(_unlock_recipe)
 	hud.advance_day_requested.connect(_advance_day)
 	hud.tutorial_skipped.connect(_skip_tutorial)
+	hud.backup_requested.connect(_create_backup)
+	hud.restore_requested.connect(_restore_backup)
+	hud.reset_requested.connect(_reset_progress)
+	hud.setting_changed.connect(_change_setting)
 	customer_service.changed.connect(_on_service_changed)
 	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
@@ -236,6 +240,23 @@ func _unlock_recipe(menu_id: String) -> void:
 
 func _skip_tutorial() -> void:
 	manager.skip_tutorial()
+	_save_game()
+
+func _create_backup() -> void:
+	hud.show_message("Backup criado." if manager.create_backup() else "Não foi possível criar o backup.")
+
+func _restore_backup() -> void:
+	hud.show_message("Backup restaurado." if manager.restore_backup() else "Nenhum backup encontrado.")
+	if is_instance_valid(restaurant_view):
+		restaurant_view.refresh()
+
+func _reset_progress() -> void:
+	hud.show_message("Progresso reiniciado." if manager.reset_progress() else "Não foi possível reiniciar.")
+	if is_instance_valid(restaurant_view):
+		restaurant_view.refresh()
+
+func _change_setting(key: String, value: bool) -> void:
+	manager.update_setting(key, value)
 	_save_game()
 
 func _advance_day() -> void:

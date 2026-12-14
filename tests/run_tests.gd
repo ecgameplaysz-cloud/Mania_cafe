@@ -92,6 +92,12 @@ func _test_save_and_load() -> void:
 	_check(writer.is_valid_placement("plant_fern", Vector2i(13, 8)), "allows furniture in the newly expanded area")
 	_check(not writer.is_valid_placement("plant_fern", Vector2i(14, 8)), "rejects furniture outside the expanded area")
 	_check(writer.save_to(path), "saves furniture and player state")
+	writer.update_setting("large_text", true)
+	_check(writer.settings["large_text"], "stores an accessibility setting")
+	_check(writer.create_backup(), "creates a local progress backup")
+	var coins_before_restore := writer.coins
+	writer.coins = 1
+	_check(writer.restore_backup() and writer.coins == coins_before_restore, "restores a local progress backup")
 	var reader: FurnitureManager = MANAGER_SCRIPT.new()
 	_check(reader.load_from(path), "loads saved furniture")
 	_check(reader.placements.size() == writer.placements.size(), "restores furniture count")
