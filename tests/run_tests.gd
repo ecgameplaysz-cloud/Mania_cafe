@@ -3,6 +3,7 @@ extends SceneTree
 const GRID := preload("res://scripts/systems/isometric_grid.gd")
 const MANAGER_SCRIPT := preload("res://scripts/systems/furniture_manager.gd")
 const MAIN_SCENE := preload("res://scenes/main.tscn")
+const CUSTOMER_SCRIPT := preload("res://scripts/systems/customer_service.gd")
 
 var _failures := 0
 
@@ -13,6 +14,7 @@ func _run() -> void:
 	_test_isometric_conversion()
 	_test_placement_and_overlap()
 	_test_save_and_load()
+	_test_customer_service()
 	await _test_main_scene()
 	if _failures == 0:
 		print("PASS: all café foundation tests passed.")
@@ -73,6 +75,34 @@ func _test_save_and_load() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()
 	reader.free()
+
+func _test_customer_service() -> void:
+	var manager: FurnitureManager = MANAGER_SCRIPT.new()
+	manager.create_starter_layout()
+	var service: CustomerService = CUSTOMER_SCRIPT.new()
+	service.manager = manager
+	var customer := service.spawn_customer()
+	_check(not customer.is_empty(), "spawns a customer at an available table")
+	var uid := int(customer["uid"])
+	var order_result: Dictionary = service.take_order(uid)
+	_check(bool(order_result["ok"]) and str(customer["state"]) == "waiting_order", "accepts a customer order")
+	customer = service.customers[0]
+	_check(str(customer["state"]) == "preparing", "starts kitchen preparation")
+	customer["prep_remaining"] = 0.0
+	service.customers[0] = customer
+	service._process(0.1)
+	_check(str(service.customers[0]["state"]) == "waiting_food", "marks prepared orders ready")
+	var deliver_result: Dictionary = service.deliver(uid)
+	_check(bool(deliver_result["ok"]), "delivers a prepared order")
+	_check(str(service.customers[0]["state"]) == "eating", "moves customer to eating state")
+	var coins_before := manager.coins
+	service.customers[0]["eat_remaining"] = 0.0
+	service._process(0.1)
+	_check(manager.coins > coins_before and service.customers.is_empty(), "completes the visit and pays the customer")
+	service.customers.clear()
+	service.changed.emit()
+	manager.free()
+	service.free()
 
 func _test_main_scene() -> void:
 	var scene := MAIN_SCENE.instantiate()

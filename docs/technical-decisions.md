@@ -15,3 +15,6 @@
   telas de celular em paisagem.
 - **Testes de execução:** `tests/run_tests.gd` valida grade, colocação,
   sobreposição, persistência e carregamento da cena principal.
+- **Ciclo de atendimento:** clientes sentam em mesas disponíveis, fazem pedidos,
+  aguardam preparação, recebem os itens e pagam após comer. O cardápio é
+  versionado em `data/menu_catalog.json` e o estado fica separado da mobília.

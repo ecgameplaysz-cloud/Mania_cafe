@@ -25,6 +25,9 @@ O workflow de GitHub Actions valida o projeto e tenta gerar um APK debug.
   espaço para movê-lo ou use **Remover**.
 - A loja mostra os modelos disponíveis e o saldo necessário para cada compra.
 - **Voltar** retorna ao modo normal. O layout é salvo localmente no dispositivo.
+- Toque em um cliente sentada em uma mesa para fazer o pedido. Ao terminar a
+  preparação, toque nele novamente para entregar. Após comer, ele paga
+  automaticamente.
 
 ## Estrutura
 

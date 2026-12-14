@@ -2,12 +2,15 @@ extends Node2D
 
 const GRID := preload("res://scripts/systems/isometric_grid.gd")
 const ITEM_SCENE := preload("res://scenes/furniture/furniture_item.tscn")
+const CUSTOMER_SCENE := preload("res://scenes/restaurant/customer.tscn")
 
 var manager: FurnitureManager
 var edit_mode := false
 var selected_uid := -1
 var room_center := Vector2i(12, 8)
 var _visuals: Dictionary = {}
+var service: CustomerService
+var _customer_visuals: Dictionary = {}
 
 func _ready() -> void:
 	refresh()
@@ -68,6 +71,7 @@ func screen_to_cell(screen_position: Vector2) -> Vector2i:
 	return candidate
 
 func refresh() -> void:
+	_refresh_customers()
 	if manager != null:
 		var active: Dictionary = {}
 		for placement in manager.placements:
@@ -97,3 +101,32 @@ func refresh() -> void:
 					stale_visual.queue_free()
 				_visuals.erase(uid)
 	queue_redraw()
+
+func _refresh_customers() -> void:
+	if service == null:
+		return
+	var active: Dictionary = {}
+	for customer in service.customers:
+		var uid := int(customer["uid"])
+		active[uid] = true
+		var visual := _customer_visuals.get(uid) as Node2D
+		if not is_instance_valid(visual):
+			visual = CUSTOMER_SCENE.instantiate() as Node2D
+			if visual == null:
+				push_error("A cena visual do cliente não pôde ser instanciada.")
+				continue
+			add_child(visual)
+			_customer_visuals[uid] = visual
+		var cell := Vector2i(int(customer["x"]), int(customer["y"]))
+		visual.position = GRID.grid_to_local(cell, room_center) + Vector2(0, -18)
+		visual.z_index = cell.x + cell.y + 40
+		visual.set("customer_name", str(customer["name"]))
+		visual.set("state", str(customer["state"]))
+		visual.set("patience", float(customer["patience"]))
+		visual.queue_redraw()
+	for uid in _customer_visuals.keys():
+		if not active.has(uid):
+			var stale_visual := _customer_visuals[uid] as Node2D
+			if is_instance_valid(stale_visual):
+				stale_visual.queue_free()
+			_customer_visuals.erase(uid)

@@ -3,6 +3,7 @@ extends Node2D
 const VIEW_SCENE := preload("res://scenes/restaurant/restaurant_view.tscn")
 const HUD_SCENE := preload("res://scenes/ui/game_hud.tscn")
 const MANAGER_SCRIPT := preload("res://scripts/systems/furniture_manager.gd")
+const CUSTOMER_SCRIPT := preload("res://scripts/systems/customer_service.gd")
 
 var manager: FurnitureManager
 var restaurant_view: Node2D
@@ -11,6 +12,7 @@ var build_mode := false
 var chosen_item_id := ""
 var selected_uid := -1
 var moving_uid := -1
+var customer_service: CustomerService
 
 func _ready() -> void:
 	manager = MANAGER_SCRIPT.new()
@@ -22,6 +24,10 @@ func _ready() -> void:
 	restaurant_view = VIEW_SCENE.instantiate()
 	restaurant_view.manager = manager
 	add_child(restaurant_view)
+	customer_service = CUSTOMER_SCRIPT.new()
+	customer_service.manager = manager
+	add_child(customer_service)
+	restaurant_view.service = customer_service
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, 20)
 	camera.zoom = Vector2(0.93, 0.93)
@@ -34,6 +40,8 @@ func _ready() -> void:
 	hud.normal_mode_requested.connect(_leave_build_mode)
 	hud.item_chosen.connect(_choose_item)
 	hud.remove_requested.connect(_remove_selected)
+	hud.service_requested.connect(_show_service_status)
+	customer_service.changed.connect(_on_service_changed)
 	hud.shop_toggled.connect(func() -> void:
 		if not build_mode:
 			_toggle_build_mode()
@@ -50,12 +58,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = event.pressed
 		screen_position = event.position
-	if not pressed or not build_mode:
+	if not pressed:
+		return
+	if not build_mode:
+		var normal_cell: Vector2i = restaurant_view.screen_to_cell(screen_position)
+		if normal_cell.x >= 0:
+			_handle_service_tap(normal_cell)
 		return
 	var cell: Vector2i = restaurant_view.screen_to_cell(screen_position)
 	if cell.x < 0:
 		return
 	_handle_build_tap(cell)
+
+func _handle_service_tap(cell: Vector2i) -> void:
+	var result: Dictionary = customer_service.advance_at(cell)
+	if str(result.get("message", "")) != "":
+		hud.show_message(str(result["message"]))
 
 func _handle_build_tap(cell: Vector2i) -> void:
 	if moving_uid > 0:
@@ -136,6 +154,28 @@ func _on_manager_changed() -> void:
 		restaurant_view.refresh()
 	if is_instance_valid(hud):
 		hud.update_player(manager.coins, manager.level, manager.experience)
+		_update_service_hud()
+
+func _on_service_changed() -> void:
+	if is_instance_valid(restaurant_view):
+		restaurant_view.refresh()
+	_update_service_hud()
+
+func _update_service_hud() -> void:
+	if is_instance_valid(hud):
+		hud.update_service(
+			customer_service.count_state("waiting_order"),
+			customer_service.count_state("waiting_food"),
+			customer_service.customers.size()
+		)
+
+func _show_service_status() -> void:
+	var waiting := customer_service.count_state("waiting_order")
+	var preparing := customer_service.count_state("preparing")
+	var ready := customer_service.count_state("waiting_food")
+	hud.show_message("Clientes: %d  |  Pedidos: %d  |  Preparando: %d  |  Prontos: %d" % [
+		customer_service.customers.size(), waiting, preparing, ready
+	])
 
 func _save_game() -> void:
 	if not manager.save_to():

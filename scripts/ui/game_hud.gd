@@ -6,6 +6,7 @@ signal normal_mode_requested
 signal item_chosen(item_id: String)
 signal remove_requested
 signal info_requested
+signal service_requested
 
 var _shop_open := false
 var _coins_label: Label
@@ -18,6 +19,7 @@ var _shop_list: VBoxContainer
 var _shop_button: Button
 var _build_button: Button
 var _info_dialog: AcceptDialog
+var _service_label: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -50,6 +52,10 @@ func _build_interface() -> void:
 	_level_label.add_theme_font_size_override("font_size", 18)
 	_level_label.add_theme_color_override("font_color", Color("#E8E2D6"))
 	title_row.add_child(_level_label)
+	_service_label = Label.new()
+	_service_label.add_theme_font_size_override("font_size", 16)
+	_service_label.add_theme_color_override("font_color", Color("#BFD1C5"))
+	title_row.add_child(_service_label)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.custom_minimum_size = Vector2(320, 13)
 	_xp_bar.max_value = 100
@@ -79,6 +85,8 @@ func _build_interface() -> void:
 	_build_button.pressed.connect(func() -> void: build_toggled.emit())
 	var back_button := _toolbar_button(buttons, "Voltar")
 	back_button.pressed.connect(normal_mode_requested.emit)
+	var service_button := _toolbar_button(buttons, "Atender")
+	service_button.pressed.connect(service_requested.emit)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()
@@ -205,6 +213,10 @@ func update_player(coins: int, level: int, experience: int) -> void:
 	_coins_label.text = "◈ %d" % coins
 	_level_label.text = "NÍVEL %d" % level
 	_xp_bar.value = experience % 100
+
+func update_service(waiting: int, ready: int, total: int) -> void:
+	if is_instance_valid(_service_label):
+		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d" % [total, waiting, ready]
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"
