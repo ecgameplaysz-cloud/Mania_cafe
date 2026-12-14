@@ -136,6 +136,7 @@ func _complete_visit(index: int) -> void:
 	if manager != null:
 		manager.coins += payment
 		manager.experience += 8
+		manager.register_served_customer()
 		while manager.experience >= 100:
 			manager.experience -= 100
 			manager.level += 1

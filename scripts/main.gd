@@ -32,6 +32,7 @@ func _ready() -> void:
 	restaurant_view.service = customer_service
 	staff_service = STAFF_SCRIPT.new()
 	staff_service.customer_service = customer_service
+	staff_service.manager = manager
 	add_child(staff_service)
 	restaurant_view.staff = staff_service
 	var camera := Camera2D.new()
@@ -47,6 +48,7 @@ func _ready() -> void:
 	hud.item_chosen.connect(_choose_item)
 	hud.remove_requested.connect(_remove_selected)
 	hud.service_requested.connect(_show_service_status)
+	hud.staff_upgrade_requested.connect(_upgrade_staff)
 	customer_service.changed.connect(_on_service_changed)
 	staff_service.changed.connect(_on_staff_changed)
 	hud.shop_toggled.connect(func() -> void:
@@ -177,7 +179,10 @@ func _update_service_hud() -> void:
 		hud.update_service(
 			customer_service.count_state("waiting_order"),
 			customer_service.count_state("waiting_food"),
-			customer_service.customers.size()
+			customer_service.customers.size(),
+			manager.mission["served"],
+			manager.mission["target"],
+			bool(manager.mission["completed"])
 		)
 
 func _show_service_status() -> void:
@@ -187,6 +192,12 @@ func _show_service_status() -> void:
 	hud.show_message("Clientes: %d  |  Pedidos: %d  |  Preparando: %d  |  Prontos: %d" % [
 		customer_service.customers.size(), waiting, preparing, ready
 	])
+
+func _upgrade_staff(role: String) -> void:
+	var result: Dictionary = staff_service.upgrade(role)
+	hud.show_message(str(result["message"]))
+	if bool(result["ok"]):
+		_save_game()
 
 func _save_game() -> void:
 	if not manager.save_to():

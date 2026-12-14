@@ -11,6 +11,8 @@ var level := 1
 var experience := 35
 var placements: Array[Dictionary] = []
 var _next_uid := 1
+var staff_levels := {"waiter": 1, "cook": 1}
+var mission := {"served": 0, "target": 3, "reward": 300, "completed": false}
 
 func create_starter_layout() -> void:
 	placements = [
@@ -99,6 +101,37 @@ func remove(uid: int) -> bool:
 	changed.emit()
 	return true
 
+func staff_upgrade_cost(role: String) -> int:
+	var level := clampi(int(staff_levels.get(role, 1)), 1, 5)
+	return 250 * level
+
+func upgrade_staff(role: String) -> Dictionary:
+	if not staff_levels.has(role):
+		return {"ok": false, "message": "Função da equipe inválida."}
+	var level := int(staff_levels[role])
+	if level >= 5:
+		return {"ok": false, "message": "Esta melhoria já está no nível máximo."}
+	var cost := staff_upgrade_cost(role)
+	if coins < cost:
+		return {"ok": false, "message": "Moedas insuficientes para melhorar a equipe."}
+	coins -= cost
+	staff_levels[role] = level + 1
+	changed.emit()
+	return {"ok": true, "message": "Equipe melhorada para o nível %d." % (level + 1)}
+
+func register_served_customer() -> void:
+	if bool(mission.get("completed", false)):
+		return
+	mission["served"] = mini(int(mission["served"]) + 1, int(mission["target"]))
+	if int(mission["served"]) >= int(mission["target"]):
+		mission["completed"] = true
+		coins += int(mission["reward"])
+		experience += 20
+		while experience >= 100:
+			experience -= 100
+			level += 1
+	changed.emit()
+
 func _index_for_uid(uid: int) -> int:
 	for index in placements.size():
 		if int(placements[index]["uid"]) == uid:
@@ -115,7 +148,9 @@ func save_to(path: String = SAVE_PATH) -> bool:
 		"coins": coins,
 		"level": level,
 		"experience": experience,
-		"placements": placements
+		"placements": placements,
+		"staff_levels": staff_levels,
+		"mission": mission
 	}
 	file.store_string(JSON.stringify(payload))
 	return file.get_error() == OK
@@ -160,6 +195,17 @@ func load_from(path: String = SAVE_PATH) -> bool:
 	coins = maxi(0, int(payload.get("coins", 0)))
 	level = maxi(1, int(payload.get("level", 1)))
 	experience = maxi(0, int(payload.get("experience", 0)))
+	for role in ["waiter", "cook"]:
+		if payload.get("staff_levels") is Dictionary:
+			staff_levels[role] = clampi(int(payload["staff_levels"].get(role, 1)), 1, 5)
+	if payload.get("mission") is Dictionary:
+		var saved_mission: Dictionary = payload["mission"]
+		mission = {
+			"served": clampi(int(saved_mission.get("served", 0)), 0, int(saved_mission.get("target", 3))),
+			"target": maxi(1, int(saved_mission.get("target", 3))),
+			"reward": maxi(0, int(saved_mission.get("reward", 300))),
+			"completed": bool(saved_mission.get("completed", false))
+		}
 	_next_uid = 1
 	for placement in placements:
 		_next_uid = maxi(_next_uid, int(placement["uid"]) + 1)

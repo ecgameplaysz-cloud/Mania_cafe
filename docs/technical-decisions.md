@@ -20,3 +20,6 @@
   versionado em `data/menu_catalog.json` e o estado fica separado da mobília.
 - **Equipe automatizada:** Lia atende pedidos e entrega pratos; Davi prepara os
   pedidos ativos. O toque continua disponível como comando manual imediato.
+- **Progressão da equipe:** Lia e Davi possuem níveis persistentes de 1 a 5.
+  Melhorias custam moedas e aumentam a frequência de atendimento ou a
+  velocidade da cozinha. Servir o objetivo atual concede moedas e experiência.

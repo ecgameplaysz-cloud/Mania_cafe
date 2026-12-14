@@ -68,11 +68,14 @@ func _test_save_and_load() -> void:
 	writer.coins = 1234
 	writer.experience = 67
 	writer.place("chair_rose", Vector2i(8, 6))
+	writer.staff_levels["cook"] = 3
+	writer.register_served_customer()
 	_check(writer.save_to(path), "saves furniture and player state")
 	var reader: FurnitureManager = MANAGER_SCRIPT.new()
 	_check(reader.load_from(path), "loads saved furniture")
 	_check(reader.placements.size() == writer.placements.size(), "restores furniture count")
 	_check(reader.coins == writer.coins and reader.experience == writer.experience, "restores currency and experience")
+	_check(reader.staff_levels["cook"] == 3, "restores staff upgrade levels")
 	_check(not reader.furniture_at(Vector2i(8, 6)).is_empty(), "restores saved furniture positions")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	writer.free()
@@ -81,6 +84,8 @@ func _test_save_and_load() -> void:
 func _test_staff_service() -> void:
 	var manager: FurnitureManager = MANAGER_SCRIPT.new()
 	manager.create_starter_layout()
+	var upgrade_result: Dictionary = manager.upgrade_staff("cook")
+	_check(bool(upgrade_result["ok"]) and manager.staff_levels["cook"] == 2, "improves the cook from upgrade coins")
 	var customers: CustomerService = CUSTOMER_SCRIPT.new()
 	customers.manager = manager
 	var customer := customers.spawn_customer()
@@ -123,6 +128,9 @@ func _test_customer_service() -> void:
 	service.customers[0]["eat_remaining"] = 0.0
 	service._process(0.1)
 	_check(manager.coins > coins_before and service.customers.is_empty(), "completes the visit and pays the customer")
+	manager.register_served_customer()
+	manager.register_served_customer()
+	_check(bool(manager.mission["completed"]) and manager.mission["served"] == manager.mission["target"], "completes and rewards the service mission")
 	service.customers.clear()
 	service.changed.emit()
 	manager.free()

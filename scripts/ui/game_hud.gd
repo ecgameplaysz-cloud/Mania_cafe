@@ -7,6 +7,7 @@ signal item_chosen(item_id: String)
 signal remove_requested
 signal info_requested
 signal service_requested
+signal staff_upgrade_requested(role: String)
 
 var _shop_open := false
 var _coins_label: Label
@@ -20,6 +21,7 @@ var _shop_button: Button
 var _build_button: Button
 var _info_dialog: AcceptDialog
 var _service_label: Label
+var _staff_panel: PanelContainer
 
 func _ready() -> void:
 	_build_interface()
@@ -87,6 +89,8 @@ func _build_interface() -> void:
 	back_button.pressed.connect(normal_mode_requested.emit)
 	var service_button := _toolbar_button(buttons, "Atender")
 	service_button.pressed.connect(service_requested.emit)
+	var staff_button := _toolbar_button(buttons, "Equipe")
+	staff_button.pressed.connect(_toggle_staff_panel)
 	_remove_button = _toolbar_button(buttons, "Remover")
 	_remove_button.pressed.connect(remove_requested.emit)
 	_remove_button.hide()
@@ -107,6 +111,28 @@ func _build_interface() -> void:
 
 	_shop_panel = _panel(root, 0.705, 0.20, 0.975, 0.80)
 	_shop_panel.hide()
+	_staff_panel = _panel(root, 0.405, 0.22, 0.685, 0.69)
+	_staff_panel.hide()
+	var staff_box := VBoxContainer.new()
+	staff_box.add_theme_constant_override("separation", 8)
+	_staff_panel.add_child(staff_box)
+	var staff_title := Label.new()
+	staff_title.text = "TREINAR EQUIPE"
+	staff_title.add_theme_font_size_override("font_size", 17)
+	staff_title.add_theme_color_override("font_color", Color("#F5DFC0"))
+	staff_box.add_child(staff_title)
+	var waiter_button := Button.new()
+	waiter_button.text = "Lia · Garçonete  ·  Melhorar"
+	waiter_button.custom_minimum_size = Vector2(0, 48)
+	waiter_button.pressed.connect(func() -> void: staff_upgrade_requested.emit("waiter"))
+	waiter_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
+	staff_box.add_child(waiter_button)
+	var cook_button := Button.new()
+	cook_button.text = "Davi · Cozinheiro  ·  Melhorar"
+	cook_button.custom_minimum_size = Vector2(0, 48)
+	cook_button.pressed.connect(func() -> void: staff_upgrade_requested.emit("cook"))
+	cook_button.add_theme_stylebox_override("normal", _flat_style(Color("#596D62"), 9))
+	staff_box.add_child(cook_button)
 	var shop_box := VBoxContainer.new()
 	shop_box.add_theme_constant_override("separation", 8)
 	_shop_panel.add_child(shop_box)
@@ -186,6 +212,9 @@ func _toggle_shop() -> void:
 	_shop_panel.visible = _shop_open
 	shop_toggled.emit()
 
+func _toggle_staff_panel() -> void:
+	_staff_panel.visible = not _staff_panel.visible
+
 func _rebuild_catalog() -> void:
 	for child in _shop_list.get_children():
 		child.queue_free()
@@ -214,9 +243,12 @@ func update_player(coins: int, level: int, experience: int) -> void:
 	_level_label.text = "NÍVEL %d" % level
 	_xp_bar.value = experience % 100
 
-func update_service(waiting: int, ready: int, total: int) -> void:
+func update_service(waiting: int, ready: int, total: int, mission_served: int = 0, mission_target: int = 3, mission_completed: bool = false) -> void:
 	if is_instance_valid(_service_label):
-		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d  ·  EQUIPE 2" % [total, waiting, ready]
+		var mission_text := "MISSÃO %d/%d" % [mission_served, mission_target]
+		if mission_completed:
+			mission_text = "MISSÃO CONCLUÍDA"
+		_service_label.text = "CLIENTES %d  ·  PEDIDOS %d  ·  PRONTOS %d  ·  %s" % [total, waiting, ready, mission_text]
 
 func set_build_mode(active: bool) -> void:
 	_build_button.text = "Construindo" if active else "Decorar"
